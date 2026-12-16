@@ -1,0 +1,148 @@
+.sc-admin-wrap {
+	display: grid;
+	grid-template-columns: 240px 1fr;
+	min-height: 82vh;
+	background: #111111;
+	color: #F4F3EE;
+	border: 1px solid rgba(244, 243, 238, 0.12);
+	margin: 16px 16px 0 0;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@media (max-width: 900px) {
+	.sc-admin-wrap {
+		grid-template-columns: 1fr;
+	}
+}
+
+.sc-admin-sidebar {
+	background: #18181B;
+	color: #F4F3EE;
+	border-right: 1px solid rgba(244, 243, 238, 0.12);
+	padding: 24px 16px;
+}
+
+.sc-admin-brand__kicker {
+	display: block;
+	font-size: 10px;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #6BB0A1;
+	margin-bottom: 4px;
+}
+
+.sc-admin-brand h1 {
+	color: #F4F3EE;
+	font-family: Georgia, serif;
+	font-size: 20px;
+	letter-spacing: 0.12em;
+	margin: 0 0 20px;
+}
+
+.sc-admin-nav {
+	display: grid;
+	gap: 4px;
+}
+
+.sc-admin-nav__link {
+	display: block;
+	padding: 9px 12px;
+	color: #B3B4AE;
+	text-decoration: none;
+	font-size: 13px;
+	border-bottom: 1px solid rgba(244, 243, 238, 0.08);
+}
+
+.sc-admin-nav__link:hover,
+.sc-admin-nav__link.is-active {
+	background: #C1155B;
+	color: #F4F3EE;
+}
+
+.sc-admin-main {
+	padding: 28px;
+}
+
+.sc-admin-main h2,
+.sc-admin-main h3 {
+	color: #F4F3EE;
+}
+
+.sc-kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 16px;
+	margin: 16px 0 24px;
+}
+
+.sc-kpi-card {
+	background: #18181B;
+	border: 1px solid rgba(244, 243, 238, 0.12);
+	padding: 18px;
+}
+
+.sc-kpi-label {
+	display: block;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: #6BB0A1;
+	margin-bottom: 6px;
+}
+
+.sc-kpi-card strong {
+	font-size: 22px;
+	color: #F4F3EE;
+}
+
+.sc-admin-card {
+	background: #18181B;
+	border: 1px solid rgba(244, 243, 238, 0.12);
+	padding: 20px;
+	margin-bottom: 20px;
+	color: #F4F3EE;
+}
+
+.sc-admin-card input[type="text"],
+.sc-admin-card input[type="email"],
+.sc-admin-card input[type="password"],
+.sc-admin-card input[type="number"],
+.sc-admin-card input[type="datetime-local"],
+.sc-admin-card select,
+.sc-admin-card textarea {
+	background: #111111;
+	color: #F4F3EE;
+	border: 1px solid rgba(244, 243, 238, 0.2);
+	padding: 6px 10px;
+}
+
+.sc-admin-card .button-primary {
+	background: #C1155B;
+	border-color: #C1155B;
+	color: #F4F3EE;
+}
+
+.sc-admin-form-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+
+.sc-admin-stack {
+	display: grid;
+	gap: 12px;
+	max-width: 640px;
+}
+
+.sc-admin-stack label {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #B3B4AE;
+}
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}

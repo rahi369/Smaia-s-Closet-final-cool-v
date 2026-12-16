@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+  <rect width="900" height="1200" fill="#EDE9E0"/>
+  <rect x="48" y="48" width="804" height="1104" fill="none" stroke="#B69A68" stroke-width="1.5"/>
+  <text x="450" y="540" text-anchor="middle" font-family="Georgia, serif" font-size="34" letter-spacing="8" fill="#20231F">SAMIA'S CLOSET</text>
+  <text x="450" y="600" text-anchor="middle" font-family="sans-serif" font-size="16" letter-spacing="3" fill="#5A5D57">EDITORIAL HERO PLACEHOLDER (3:4)</text>
+  <text x="450" y="640" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#5A5D57">Replace via WordPress Customizer → Homepage: Editorial Hero</text>
+</svg>

@@ -1,0 +1,55 @@
+.sc-acc-card {
+	background: #FFFFFF;
+	border: 1px solid rgba(32, 35, 31, 0.12);
+	padding: 1.75rem;
+}
+
+.sc-acc-card h2 {
+	margin-top: 0;
+	margin-bottom: 1rem;
+}
+
+.sc-acc-form label {
+	display: block;
+	font-size: 13px;
+	font-weight: 500;
+	margin-bottom: 0.35rem;
+}
+
+.sc-acc-form input[type="text"],
+.sc-acc-form input[type="number"],
+.sc-acc-form input[type="tel"],
+.sc-acc-form select,
+.sc-acc-form textarea {
+	width: 100%;
+	padding: 0.65rem 0.85rem;
+	border: 1px solid rgba(32, 35, 31, 0.16);
+	background: #F7F5F0;
+	font-family: inherit;
+	margin-top: 0.25rem;
+}
+
+.sc-acc-grid-3 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 1rem;
+}
+
+.sc-acc-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.sc-acc-table th,
+.sc-acc-table td {
+	padding: 0.75rem;
+	border-bottom: 1px solid rgba(32, 35, 31, 0.12);
+	text-align: left;
+}
+
+.sc-gift-checkout-box {
+	margin-top: 1.5rem;
+	padding: 1.25rem;
+	background: #FFFFFF;
+	border: 1px solid rgba(32, 35, 31, 0.12);
+}

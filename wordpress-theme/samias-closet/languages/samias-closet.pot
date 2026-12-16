@@ -1,0 +1,25 @@
+# Copyright (C) 2026 SAMIA'S CLOSET — Md. Humaun Husen Rahi
+# This file is distributed under the GNU General Public License v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: SAMIA'S CLOSET 2.0.0\n"
+"POT-Creation-Date: 2026-11-23 10:40:00+00:00\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2026-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"X-Domain: samias-closet\n"
+
+#: template-parts/home/hero.php
+msgid "Shop Women"
+msgstr ""
+
+#: template-parts/home/hero.php
+msgid "Shop Men"
+msgstr ""
+
+#: woocommerce/content-product.php
+msgid "Add to Bag"
+msgstr ""
