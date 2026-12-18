@@ -100,6 +100,13 @@ interface OwnerControlCenterProps {
   birthdayProfile: BirthdayProfile | null;
 }
 
+function toSafeHexColor(value: string | undefined, fallback: string): string {
+  if (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.trim())) {
+    return value.trim();
+  }
+  return fallback;
+}
+
 export function OwnerControlCenter({
   lang,
   products,
@@ -394,6 +401,12 @@ export function OwnerControlCenter({
         lang === 'bn'
           ? `গ্যালারি থেকে ${processed.length} টি ছবি মিডিয়া লাইব্রেরিতে যুক্ত হয়েছে।`
           : `Added ${processed.length} photo(s) from device gallery to Media Library.`
+      );
+    } else {
+      setUploadStatusMsg(
+        lang === 'bn'
+          ? 'নির্বাচিত ছবিগুলো প্রসেস করা যায়নি। অনুগ্রহ করে JPG, PNG বা WebP ছবি ব্যবহার করুন।'
+          : 'Selected image files could not be processed. Please use JPG, PNG, or WebP images.'
       );
     }
   }
@@ -1811,13 +1824,13 @@ export function OwnerControlCenter({
                     <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
                       <input
                         type="color"
-                        value={storeSettings.themeCanvasBg || '#111111'}
+                        value={toSafeHexColor(storeSettings.themeCanvasBg, '#111111')}
                         onChange={(e) =>
                           onUpdateStoreSettings({ ...storeSettings, themeCanvasBg: e.target.value })
                         }
                         className="w-6 h-6 bg-transparent border-0 cursor-pointer"
                       />
-                      <span className="font-mono text-[11px]">{storeSettings.themeCanvasBg}</span>
+                      <span className="font-mono text-[11px]">{toSafeHexColor(storeSettings.themeCanvasBg, '#111111')}</span>
                     </div>
                   </label>
                   <label className="space-y-1">
@@ -1825,7 +1838,7 @@ export function OwnerControlCenter({
                     <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
                       <input
                         type="color"
-                        value={storeSettings.themeSurfaceBg || '#18181B'}
+                        value={toSafeHexColor(storeSettings.themeSurfaceBg, '#18181B')}
                         onChange={(e) =>
                           onUpdateStoreSettings({
                             ...storeSettings,
@@ -1834,7 +1847,7 @@ export function OwnerControlCenter({
                         }
                         className="w-6 h-6 bg-transparent border-0 cursor-pointer"
                       />
-                      <span className="font-mono text-[11px]">{storeSettings.themeSurfaceBg}</span>
+                      <span className="font-mono text-[11px]">{toSafeHexColor(storeSettings.themeSurfaceBg, '#18181B')}</span>
                     </div>
                   </label>
                   <label className="space-y-1">
@@ -1842,13 +1855,13 @@ export function OwnerControlCenter({
                     <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
                       <input
                         type="color"
-                        value={storeSettings.accentPrimary || '#C1155B'}
+                        value={toSafeHexColor(storeSettings.accentPrimary, '#C1155B')}
                         onChange={(e) =>
                           onUpdateStoreSettings({ ...storeSettings, accentPrimary: e.target.value })
                         }
                         className="w-6 h-6 bg-transparent border-0 cursor-pointer"
                       />
-                      <span className="font-mono text-[11px]">{storeSettings.accentPrimary}</span>
+                      <span className="font-mono text-[11px]">{toSafeHexColor(storeSettings.accentPrimary, '#C1155B')}</span>
                     </div>
                   </label>
                   <label className="space-y-1">
@@ -1856,7 +1869,7 @@ export function OwnerControlCenter({
                     <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
                       <input
                         type="color"
-                        value={storeSettings.accentSecondary || '#6BB0A1'}
+                        value={toSafeHexColor(storeSettings.accentSecondary, '#6BB0A1')}
                         onChange={(e) =>
                           onUpdateStoreSettings({
                             ...storeSettings,
@@ -1866,7 +1879,7 @@ export function OwnerControlCenter({
                         className="w-6 h-6 bg-transparent border-0 cursor-pointer"
                       />
                       <span className="font-mono text-[11px]">
-                        {storeSettings.accentSecondary}
+                        {toSafeHexColor(storeSettings.accentSecondary, '#6BB0A1')}
                       </span>
                     </div>
                   </label>

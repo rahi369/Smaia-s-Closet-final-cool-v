@@ -33,7 +33,8 @@ export function BrandLogo({
         ? 'h-16 w-auto'
         : 'h-11 sm:h-12 w-auto';
 
-  const words = siteName.trim().split(/\s+/);
+  const safeSiteName = (siteName || "SAMIA'S CLOSET").trim() || "SAMIA'S CLOSET";
+  const words = safeSiteName.split(/\s+/);
   const first = words[0] || "SAMIA'S";
   const rest = words.slice(1).join(' ');
 

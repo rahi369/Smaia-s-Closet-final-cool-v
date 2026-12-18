@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Search,
   User,
@@ -21,10 +21,17 @@ import {
 } from './data/storeCatalog';
 import { DEFAULT_STORE_SETTINGS, UI_COPY } from './data/translations';
 import { CartDrawer, SearchOverlay } from './components/StorefrontModals';
-import { ThemePackageStudio } from './components/ThemePackageStudio';
-import { CustomerAccountPortal } from './components/CustomerAccountPortal';
-import { OwnerControlCenter } from './components/OwnerControlCenter';
 import { BrandLogo } from './components/BrandLogo';
+
+const ThemePackageStudio = lazy(() =>
+  import('./components/ThemePackageStudio').then((m) => ({ default: m.ThemePackageStudio }))
+);
+const CustomerAccountPortal = lazy(() =>
+  import('./components/CustomerAccountPortal').then((m) => ({ default: m.CustomerAccountPortal }))
+);
+const OwnerControlCenter = lazy(() =>
+  import('./components/OwnerControlCenter').then((m) => ({ default: m.OwnerControlCenter }))
+);
 import {
   BirthdayProfile,
   CartEntry,
@@ -57,10 +64,59 @@ function readJsonStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw);
+    return parsed === null || parsed === undefined ? fallback : (parsed as T);
   } catch {
     return fallback;
   }
+}
+
+function readArrayStorage<T>(key: string, fallback: T[] = []): T[] {
+  const parsed = readJsonStorage<unknown>(key, fallback);
+  return Array.isArray(parsed) ? (parsed as T[]) : fallback;
+}
+
+function sanitizeStoreSettings(raw: unknown): StoreSettings {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return DEFAULT_STORE_SETTINGS;
+  }
+  const candidate = raw as Record<string, unknown>;
+  const cleaned: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(DEFAULT_STORE_SETTINGS)) {
+    const incoming = candidate[k];
+    if (typeof v === 'string') {
+      cleaned[k] = typeof incoming === 'string' ? incoming : v;
+    } else if (typeof v === 'number') {
+      cleaned[k] = typeof incoming === 'number' && Number.isFinite(incoming) ? incoming : v;
+    } else if (typeof v === 'boolean') {
+      cleaned[k] = typeof incoming === 'boolean' ? incoming : v;
+    } else if (Array.isArray(v)) {
+      cleaned[k] = Array.isArray(incoming) ? incoming : v;
+    }
+  }
+  const result = cleaned as unknown as StoreSettings;
+  if (result.defaultLanguage !== 'bn' && result.defaultLanguage !== 'en') {
+    result.defaultLanguage = DEFAULT_STORE_SETTINGS.defaultLanguage;
+  }
+  if (result.logoMode !== 'official' && result.logoMode !== 'custom' && result.logoMode !== 'wordmark') {
+    result.logoMode = DEFAULT_STORE_SETTINGS.logoMode;
+  }
+  return result;
+}
+
+function sanitizeProducts(raw: unknown): CatalogItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) return INITIAL_PRODUCTS;
+  const valid = raw.filter(
+    (item): item is CatalogItem =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      typeof (item as CatalogItem).id === 'number' &&
+      typeof (item as CatalogItem).name === 'string' &&
+      typeof (item as CatalogItem).price === 'number' &&
+      Array.isArray((item as CatalogItem).sizes) &&
+      Array.isArray((item as CatalogItem).colors)
+  );
+  return valid.length > 0 ? valid : INITIAL_PRODUCTS;
 }
 
 function writeJsonStorage(key: string, value: unknown): void {
@@ -171,10 +227,9 @@ export default function App() {
   );
 
   // Full Admin-Controlled Website Settings & Product Catalog
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => ({
-    ...DEFAULT_STORE_SETTINGS,
-    ...readJsonStorage<Partial<StoreSettings>>(STORAGE_KEYS.settings, {}),
-  }));
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() =>
+    sanitizeStoreSettings(readJsonStorage<unknown>(STORAGE_KEYS.settings, null))
+  );
 
   const [lang, setLang] = useState<LanguageCode>(() => {
     const saved = readJsonStorage<LanguageCode | null>(STORAGE_KEYS.lang, null);
@@ -182,17 +237,16 @@ export default function App() {
     return storeSettings.defaultLanguage || 'bn';
   });
 
-  const [products, setProducts] = useState<CatalogItem[]>(() => {
-    const stored = readJsonStorage<CatalogItem[]>(STORAGE_KEYS.products, INITIAL_PRODUCTS);
-    return Array.isArray(stored) && stored.length > 0 ? stored : INITIAL_PRODUCTS;
-  });
+  const [products, setProducts] = useState<CatalogItem[]>(() =>
+    sanitizeProducts(readArrayStorage<unknown>(STORAGE_KEYS.products, INITIAL_PRODUCTS))
+  );
 
   // Live Customer Product Click Analytics (stored & ranked in Owner Admin Panel)
   const [clickStats, setClickStats] = useState<ProductClickRecord[]>(() =>
-    readJsonStorage<ProductClickRecord[]>(STORAGE_KEYS.clickStats, [])
+    readArrayStorage<ProductClickRecord>(STORAGE_KEYS.clickStats, [])
   );
   const [clickEvents, setClickEvents] = useState<ClickEventLog[]>(() =>
-    readJsonStorage<ClickEventLog[]>(STORAGE_KEYS.clickEvents, [])
+    readArrayStorage<ClickEventLog>(STORAGE_KEYS.clickEvents, [])
   );
 
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
@@ -227,24 +281,42 @@ export default function App() {
 
   // Cart, Wishlist, Coupons, Orders, Support
   const [cart, setCart] = useState<CartEntry[]>(() =>
-    readJsonStorage<CartEntry[]>(STORAGE_KEYS.cart, [])
+    readArrayStorage<CartEntry>(STORAGE_KEYS.cart, []).filter(
+      (entry) =>
+        Boolean(entry) &&
+        typeof entry === 'object' &&
+        Boolean(entry.product) &&
+        typeof entry.product.price === 'number' &&
+        typeof entry.quantity === 'number' &&
+        entry.quantity > 0
+    )
   );
   const [wishlistIds, setWishlistIds] = useState<number[]>(() =>
-    readJsonStorage<number[]>(STORAGE_KEYS.wishlist, [])
+    readArrayStorage<number>(STORAGE_KEYS.wishlist, []).filter((id) => typeof id === 'number')
   );
   const [coupons, setCoupons] = useState<StoreCoupon[]>(() =>
-    readJsonStorage<StoreCoupon[]>(STORAGE_KEYS.coupons, [])
+    readArrayStorage<StoreCoupon>(STORAGE_KEYS.coupons, []).filter(
+      (c) => Boolean(c) && typeof c.code === 'string' && typeof c.percentOff === 'number'
+    )
   );
   const [appliedCoupon, setAppliedCoupon] = useState<StoreCoupon | null>(null);
   const [cartVoucherInput, setCartVoucherInput] = useState('');
   const [cartVoucherError, setCartVoucherError] = useState('');
 
   const [sessionOrders, setSessionOrders] = useState<SessionOrder[]>(() =>
-    readJsonStorage<SessionOrder[]>(STORAGE_KEYS.orders, [])
+    readArrayStorage<SessionOrder>(STORAGE_KEYS.orders, []).filter(
+      (o) =>
+        Boolean(o) &&
+        typeof o.orderNumber === 'string' &&
+        Array.isArray(o.items) &&
+        typeof o.total === 'number'
+    )
   );
   const [lastOrder, setLastOrder] = useState<SessionOrder | null>(null);
   const [supportMessages, setSupportMessages] = useState<SupportMessage[]>(() =>
-    readJsonStorage<SupportMessage[]>(STORAGE_KEYS.support, [])
+    readArrayStorage<SupportMessage>(STORAGE_KEYS.support, []).filter(
+      (m) => Boolean(m) && typeof m.id === 'number'
+    )
   );
   const [birthdayProfile, setBirthdayProfile] = useState<BirthdayProfile | null>(null);
 
@@ -332,6 +404,16 @@ export default function App() {
     }
     return products[0];
   }, [route, products]);
+
+  useEffect(() => {
+    if (!activeProduct) return;
+    if (!activeProduct.sizes.includes(selectedSize)) {
+      setSelectedSize(activeProduct.sizes[0] || 'Free Size');
+    }
+    if (!activeProduct.colors.some((c) => c.name === selectedColor)) {
+      setSelectedColor(activeProduct.colors[0]?.name || 'Standard');
+    }
+  }, [activeProduct, selectedSize, selectedColor]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -518,7 +600,7 @@ export default function App() {
     setSupportMessages((prev) => [
       {
         ...payload,
-        id: prev.length + 1,
+        id: Math.max(0, ...prev.map((m) => m.id)) + 1,
         status:
           lang === 'bn'
             ? `প্রাপ্ত · ${storeSettings.ownerName}-এর পর্যালোচনাধীন`
@@ -2567,72 +2649,82 @@ export default function App() {
               </section>
             )}
 
-            {route.view === 'account' && (
-              <CustomerAccountPortal
-                products={products}
-                currencySymbol={currency}
-                siteName={storeSettings.siteName}
-                ownerName={storeSettings.ownerName}
-                businessLocation={storeSettings.businessLocation}
-                contactLabel={storeSettings.contactLabel}
-                lang={lang}
-                wishlistIds={wishlistIds}
-                onToggleWishlist={toggleWishlist}
-                onOpenProduct={openProduct}
-                styleProfile={styleProfile}
-                onUpdateStyleProfile={setStyleProfile}
-                orders={sessionOrders}
-                supportMessages={supportMessages}
-                onCreateSupportMessage={handleCreateSupportMessage}
-                coupons={coupons}
-                birthdayProfile={birthdayProfile}
-                onSaveBirthdayProfile={setBirthdayProfile}
-                onNavigate={navigate}
-              />
-            )}
-
-            {route.view === 'owner' && (
-              <OwnerControlCenter
-                lang={lang}
-                products={products}
-                onAddProduct={handleAddProduct}
-                onUpdateProduct={handleUpdateProduct}
-                onDeleteProduct={handleDeleteProduct}
-                clickStats={clickStats}
-                clickEvents={clickEvents}
-                onResetClickStats={() => {
-                  setClickStats([]);
-                  setClickEvents([]);
-                }}
-                orders={sessionOrders}
-                onUpdateOrderStatus={handleUpdateOrderStatus}
-                supportMessages={supportMessages}
-                onUpdateSupportStatus={(id, nextStatus) =>
-                  setSupportMessages((prev) =>
-                    prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m))
-                  )
+            {(route.view === 'account' || route.view === 'owner' || route.view === 'deliverables') && (
+              <Suspense
+                fallback={
+                  <section className="max-w-[1320px] mx-auto px-4 sm:px-8 py-20 text-center text-xs uppercase tracking-[0.14em] text-[#6BB0A1]">
+                    {lang === 'bn' ? 'লোড হচ্ছে…' : 'Loading workspace…'}
+                  </section>
                 }
-                storeSettings={storeSettings}
-                onUpdateStoreSettings={(next) => {
-                  setStoreSettings(next);
-                  setLang(next.defaultLanguage);
-                }}
-                onResetStoreSettings={() => {
-                  setStoreSettings(DEFAULT_STORE_SETTINGS);
-                  setLang(DEFAULT_STORE_SETTINGS.defaultLanguage);
-                }}
-                coupons={coupons}
-                onAddCoupon={(c) =>
-                  setCoupons((prev) => [
-                    c,
-                    ...prev.filter((existing) => existing.code !== c.code),
-                  ])
-                }
-                birthdayProfile={birthdayProfile}
-              />
-            )}
+              >
+                {route.view === 'account' && (
+                  <CustomerAccountPortal
+                    products={products}
+                    currencySymbol={currency}
+                    siteName={storeSettings.siteName}
+                    ownerName={storeSettings.ownerName}
+                    businessLocation={storeSettings.businessLocation}
+                    contactLabel={storeSettings.contactLabel}
+                    lang={lang}
+                    wishlistIds={wishlistIds}
+                    onToggleWishlist={toggleWishlist}
+                    onOpenProduct={openProduct}
+                    styleProfile={styleProfile}
+                    onUpdateStyleProfile={setStyleProfile}
+                    orders={sessionOrders}
+                    supportMessages={supportMessages}
+                    onCreateSupportMessage={handleCreateSupportMessage}
+                    coupons={coupons}
+                    birthdayProfile={birthdayProfile}
+                    onSaveBirthdayProfile={setBirthdayProfile}
+                    onNavigate={navigate}
+                  />
+                )}
 
-            {route.view === 'deliverables' && <ThemePackageStudio />}
+                {route.view === 'owner' && (
+                  <OwnerControlCenter
+                    lang={lang}
+                    products={products}
+                    onAddProduct={handleAddProduct}
+                    onUpdateProduct={handleUpdateProduct}
+                    onDeleteProduct={handleDeleteProduct}
+                    clickStats={clickStats}
+                    clickEvents={clickEvents}
+                    onResetClickStats={() => {
+                      setClickStats([]);
+                      setClickEvents([]);
+                    }}
+                    orders={sessionOrders}
+                    onUpdateOrderStatus={handleUpdateOrderStatus}
+                    supportMessages={supportMessages}
+                    onUpdateSupportStatus={(id, nextStatus) =>
+                      setSupportMessages((prev) =>
+                        prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m))
+                      )
+                    }
+                    storeSettings={storeSettings}
+                    onUpdateStoreSettings={(next) => {
+                      setStoreSettings(next);
+                      setLang(next.defaultLanguage);
+                    }}
+                    onResetStoreSettings={() => {
+                      setStoreSettings(DEFAULT_STORE_SETTINGS);
+                      setLang(DEFAULT_STORE_SETTINGS.defaultLanguage);
+                    }}
+                    coupons={coupons}
+                    onAddCoupon={(c) =>
+                      setCoupons((prev) => [
+                        c,
+                        ...prev.filter((existing) => existing.code !== c.code),
+                      ])
+                    }
+                    birthdayProfile={birthdayProfile}
+                  />
+                )}
+
+                {route.view === 'deliverables' && <ThemePackageStudio />}
+              </Suspense>
+            )}
           </>
         )}
       </main>
