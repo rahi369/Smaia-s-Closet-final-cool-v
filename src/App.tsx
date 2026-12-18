@@ -63,6 +63,15 @@ function readJsonStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function writeJsonStorage(key: string, value: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
 type RouteMatch =
   | { view: 'home' }
   | { view: 'shop' }
@@ -266,44 +275,51 @@ export default function App() {
 
   // Persist states cleanly to localStorage
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+    writeJsonStorage(STORAGE_KEYS.products, products);
   }, [products]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(storeSettings));
+    writeJsonStorage(STORAGE_KEYS.settings, storeSettings);
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.style.setProperty('--sc-canvas-bg', storeSettings.themeCanvasBg || '#111111');
+      root.style.setProperty('--sc-surface-bg', storeSettings.themeSurfaceBg || '#18181B');
+      root.style.setProperty('--sc-accent-primary', storeSettings.accentPrimary || '#C1155B');
+      root.style.setProperty('--sc-accent-secondary', storeSettings.accentSecondary || '#6BB0A1');
+    }
   }, [storeSettings]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(sessionOrders));
+    writeJsonStorage(STORAGE_KEYS.orders, sessionOrders);
   }, [sessionOrders]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.clickStats, JSON.stringify(clickStats));
+    writeJsonStorage(STORAGE_KEYS.clickStats, clickStats);
   }, [clickStats]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.clickEvents, JSON.stringify(clickEvents));
+    writeJsonStorage(STORAGE_KEYS.clickEvents, clickEvents);
   }, [clickEvents]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.lang, JSON.stringify(lang));
+    writeJsonStorage(STORAGE_KEYS.lang, lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.wishlist, JSON.stringify(wishlistIds));
+    writeJsonStorage(STORAGE_KEYS.wishlist, wishlistIds);
   }, [wishlistIds]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(cart));
+    writeJsonStorage(STORAGE_KEYS.cart, cart);
   }, [cart]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.coupons, JSON.stringify(coupons));
+    writeJsonStorage(STORAGE_KEYS.coupons, coupons);
   }, [coupons]);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.support, JSON.stringify(supportMessages));
+    writeJsonStorage(STORAGE_KEYS.support, supportMessages);
   }, [supportMessages]);
 
   const route = useMemo(() => parseRoute(currentPath), [currentPath]);
@@ -736,7 +752,12 @@ export default function App() {
   const showMaintenanceGate = storeSettings.maintenanceMode && route.view !== 'owner';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#111111] text-[#F4F3EE]">
+    <div
+      className="min-h-screen flex flex-col bg-[#111111] text-[#F4F3EE]"
+      style={{
+        backgroundColor: storeSettings.themeCanvasBg || '#111111',
+      }}
+    >
       {/* Announcement Bar */}
       {storeSettings.announcementEnabled &&
         !announcementDismissed &&
@@ -873,8 +894,15 @@ export default function App() {
             {route.view === 'home' && (
               <>
                 {/* 1. Editorial Noir Hero */}
-                <section className="border-b border-[#F4F3EE]/12">
-                  <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                <section className="relative border-b border-[#F4F3EE]/12 overflow-hidden">
+                  {storeSettings.themeBackgroundImageUrl && (
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-cover bg-center opacity-20 pointer-events-none"
+                      style={{ backgroundImage: `url(${storeSettings.themeBackgroundImageUrl})` }}
+                    />
+                  )}
+                  <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                     <div className="lg:col-span-6 space-y-6">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6BB0A1]">
                         {storeSettings.heroKicker}
@@ -959,7 +987,9 @@ export default function App() {
                           lang === 'bn'
                             ? 'এমব্রয়ডারি কুর্তি ও সুতি থ্রি-পিস'
                             : 'Embroidered kurti & three-piece',
-                        img: '/assets/products/floral-three-piece-pink.jpg',
+                        img:
+                          storeSettings.collectionWomenImage ||
+                          '/assets/products/floral-three-piece-pink.jpg',
                         path: '/collections/women',
                       },
                       {
@@ -968,7 +998,9 @@ export default function App() {
                           lang === 'bn'
                             ? 'পিকে পোলো, মার্বেল ও অক্সফোর্ড শার্ট'
                             : 'Piqué polos, marble & Oxford shirts',
-                        img: '/assets/products/colorblock-pique-polo.jpg',
+                        img:
+                          storeSettings.collectionMenImage ||
+                          '/assets/products/colorblock-pique-polo.jpg',
                         path: '/collections/men',
                       },
                       {
@@ -977,7 +1009,9 @@ export default function App() {
                           lang === 'bn'
                             ? 'র‍্যাগল্যান টি-শার্ট, হুডি ও নতুন শার্ট'
                             : 'Raglan tees, fleece hoodie & new drops',
-                        img: '/assets/products/born-again-raglan-tee.jpg',
+                        img:
+                          storeSettings.collectionNewArrivalsImage ||
+                          '/assets/products/born-again-raglan-tee.jpg',
                         path: '/new-arrivals',
                       },
                       {
@@ -986,7 +1020,9 @@ export default function App() {
                           lang === 'bn'
                             ? 'অফার মূল্যে কটন পোলো ও বেস্ট সেলার'
                             : 'Special offer polos & seasonal value',
-                        img: '/assets/products/striped-black-polo.jpg',
+                        img:
+                          storeSettings.collectionOffersImage ||
+                          '/assets/products/striped-black-polo.jpg',
                         path: '/special-offers',
                       },
                     ].map((col) => (
@@ -1486,13 +1522,22 @@ export default function App() {
                       {storeSettings.aboutBody2}
                     </p>
                     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#F4F3EE]/12 text-xs">
-                      <div className="bg-[#18181B] border border-[#F4F3EE]/12 p-4 space-y-1">
-                        <dt className="uppercase tracking-[0.08em] text-[#6BB0A1]">
-                          {t.sections.ownerLabel}
-                        </dt>
-                        <dd className="font-medium text-sm text-[#F4F3EE]">
-                          {storeSettings.ownerName}
-                        </dd>
+                      <div className="bg-[#18181B] border border-[#F4F3EE]/12 p-4 flex items-center gap-3">
+                        {storeSettings.ownerAvatarUrl && (
+                          <img
+                            src={storeSettings.ownerAvatarUrl}
+                            alt={storeSettings.ownerName}
+                            className="w-12 h-12 object-cover border border-[#F4F3EE]/20 shrink-0"
+                          />
+                        )}
+                        <div className="space-y-1 min-w-0">
+                          <dt className="uppercase tracking-[0.08em] text-[#6BB0A1]">
+                            {t.sections.ownerLabel}
+                          </dt>
+                          <dd className="font-medium text-sm text-[#F4F3EE] truncate">
+                            {storeSettings.ownerName}
+                          </dd>
+                        </div>
                       </div>
                       <div className="bg-[#18181B] border border-[#F4F3EE]/12 p-4 space-y-1">
                         <dt className="uppercase tracking-[0.08em] text-[#6BB0A1]">
@@ -1555,9 +1600,21 @@ export default function App() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                   <div className="lg:col-span-5 bg-[#18181B] border border-[#F4F3EE]/12 p-6 sm:p-8 space-y-5">
-                    <h2 className="font-serif text-2xl text-[#F4F3EE]">
-                      {lang === 'bn' ? 'স্বত্বাধিকারী ও ব্যবসার তথ্য' : 'Owner & Business Details'}
-                    </h2>
+                    <div className="flex items-center gap-4">
+                      {storeSettings.ownerAvatarUrl && (
+                        <img
+                          src={storeSettings.ownerAvatarUrl}
+                          alt={storeSettings.ownerName}
+                          className="w-16 h-16 object-cover border border-[#F4F3EE]/20 shrink-0"
+                        />
+                      )}
+                      <div>
+                        <h2 className="font-serif text-2xl text-[#F4F3EE]">
+                          {lang === 'bn' ? 'স্বত্বাধিকারী ও ব্যবসার তথ্য' : 'Owner & Business Details'}
+                        </h2>
+                        <p className="text-xs text-[#6BB0A1] mt-0.5">{storeSettings.ownerName}</p>
+                      </div>
+                    </div>
                     <dl className="space-y-4 text-sm border-t border-[#F4F3EE]/10 pt-4">
                       <div>
                         <dt className="text-[11px] uppercase tracking-[0.08em] text-[#6BB0A1]">

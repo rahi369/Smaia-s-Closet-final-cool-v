@@ -58,6 +58,79 @@ function samias_closet_customize_register( $wp_customize ) {
 		)
 	);
 
+	$wp_customize->add_setting(
+		'sc_owner_avatar',
+		array(
+			'default'           => 0,
+			'sanitize_callback' => 'absint',
+		)
+	);
+	$wp_customize->add_control(
+		new WP_Customize_Media_Control(
+			$wp_customize,
+			'sc_owner_avatar',
+			array(
+				'label'       => __( 'Owner Profile Picture (Md. Humaun Husen Rahi)', 'samias-closet' ),
+				'description' => __( 'Upload owner photo directly from device gallery / Media Library for About & Direct Contact pages.', 'samias-closet' ),
+				'section'     => 'sc_logo_section',
+				'mime_type'   => 'image',
+			)
+		)
+	);
+
+	// 0b. Theme Colors & Backdrop Media.
+	$wp_customize->add_section(
+		'sc_theme_colors_section',
+		array(
+			'title' => __( 'Theme Colors & Backdrop', 'samias-closet' ),
+			'panel' => 'samias_closet_panel',
+		)
+	);
+
+	$theme_colors = array(
+		'sc_bg_canvas'       => array( __( 'Canvas Background Color', 'samias-closet' ), '#111111' ),
+		'sc_accent_primary'  => array( __( 'Primary Accent (Crimson Rose)', 'samias-closet' ), '#C1155B' ),
+		'sc_accent_secondary'=> array( __( 'Secondary Accent (Atelier Teal)', 'samias-closet' ), '#6BB0A1' ),
+	);
+	foreach ( $theme_colors as $cid => $cmeta ) {
+		$wp_customize->add_setting(
+			$cid,
+			array(
+				'default'           => $cmeta[1],
+				'sanitize_callback' => 'sanitize_hex_color',
+			)
+		);
+		$wp_customize->add_control(
+			new WP_Customize_Color_Control(
+				$wp_customize,
+				$cid,
+				array(
+					'label'   => $cmeta[0],
+					'section' => 'sc_theme_colors_section',
+				)
+			)
+		);
+	}
+
+	$wp_customize->add_setting(
+		'sc_hero_bg_image',
+		array(
+			'default'           => 0,
+			'sanitize_callback' => 'absint',
+		)
+	);
+	$wp_customize->add_control(
+		new WP_Customize_Media_Control(
+			$wp_customize,
+			'sc_hero_bg_image',
+			array(
+				'label'     => __( 'Optional Theme Hero Background Image', 'samias-closet' ),
+				'section'   => 'sc_theme_colors_section',
+				'mime_type' => 'image',
+			)
+		)
+	);
+
 	// 1. Announcement Bar.
 	$wp_customize->add_section(
 		'sc_announcement_section',

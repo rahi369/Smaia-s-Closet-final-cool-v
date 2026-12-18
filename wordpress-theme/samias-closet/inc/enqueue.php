@@ -26,6 +26,18 @@ function samias_closet_enqueue_assets() {
 		SAMIAS_CLOSET_VERSION
 	);
 
+	$canvas_bg        = sanitize_hex_color( get_theme_mod( 'sc_bg_canvas', '#111111' ) ) ?: '#111111';
+	$accent_primary   = sanitize_hex_color( get_theme_mod( 'sc_accent_primary', '#C1155B' ) ) ?: '#C1155B';
+	$accent_secondary = sanitize_hex_color( get_theme_mod( 'sc_accent_secondary', '#6BB0A1' ) ) ?: '#6BB0A1';
+	$dynamic_vars     = sprintf(
+		':root { --sc-bg-ivory: %s; --sc-accent-forest: %s; --sc-accent-champagne: %s; --sc-accent-teal: %s; }',
+		$canvas_bg,
+		$accent_primary,
+		$accent_secondary,
+		$accent_secondary
+	);
+	wp_add_inline_style( 'samias-closet-tokens', $dynamic_vars );
+
 	wp_enqueue_style(
 		'samias-closet-main',
 		SAMIAS_CLOSET_URI . '/assets/css/main.css',

@@ -30,8 +30,10 @@ if ( empty( $men_url ) ) {
 $hero_img_id  = absint( get_theme_mod( 'sc_hero_image', 0 ) );
 $hero_img_url = $hero_img_id ? wp_get_attachment_image_url( $hero_img_id, 'sc-editorial-hero' ) : samias_closet_get_placeholder_url( 'hero' );
 $hero_alt     = $hero_img_id ? get_post_meta( $hero_img_id, '_wp_attachment_image_alt', true ) : __( 'SAMIA’S CLOSET editorial campaign replaceable placeholder', 'samias-closet' );
+$hero_bg_id   = absint( get_theme_mod( 'sc_hero_bg_image', 0 ) );
+$hero_bg_url  = $hero_bg_id ? wp_get_attachment_image_url( $hero_bg_id, 'full' ) : '';
 ?>
-<section class="sc-hero" aria-label="<?php esc_attr_e( 'Editorial Showcase', 'samias-closet' ); ?>">
+<section class="sc-hero" aria-label="<?php esc_attr_e( 'Editorial Showcase', 'samias-closet' ); ?>"<?php echo $hero_bg_url ? ' style="background-image: linear-gradient(rgba(17,17,17,0.82), rgba(17,17,17,0.9)), url(' . esc_url( $hero_bg_url ) . '); background-size: cover; background-position: center;"' : ''; ?>>
 	<div class="sc-container sc-hero__grid">
 		<div class="sc-hero__content">
 			<?php if ( ! empty( $kicker ) ) : ?>

@@ -14,11 +14,18 @@ get_header();
 
 $contact_email = get_theme_mod( 'sc_contact_email', '' );
 $contact_phone = get_theme_mod( 'sc_contact_phone', '' );
+$owner_avatar  = absint( get_theme_mod( 'sc_owner_avatar', 0 ) );
+$avatar_url    = $owner_avatar ? wp_get_attachment_image_url( $owner_avatar, 'thumbnail' ) : '';
 ?>
 <main id="primary" class="sc-main">
 	<section class="sc-section sc-contact-page" aria-labelledby="sc-contact-heading">
 		<div class="sc-container sc-contact-grid">
 			<div class="sc-contact-details">
+				<?php if ( $avatar_url ) : ?>
+					<div style="margin-bottom: 1rem;">
+						<img src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php esc_attr_e( 'Md. Humaun Husen Rahi', 'samias-closet' ); ?>" style="width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--sc-border-hairline);" />
+					</div>
+				<?php endif; ?>
 				<p class="sc-kicker"><?php esc_html_e( "SAMIA'S CLOSET", 'samias-closet' ); ?></p>
 				<h1 id="sc-contact-heading" class="sc-page-title"><?php esc_html_e( 'Direct Contact with Rahi', 'samias-closet' ); ?></h1>
 				<p class="sc-brand-story__body">

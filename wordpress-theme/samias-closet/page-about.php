@@ -12,15 +12,20 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$img_id  = absint( get_theme_mod( 'sc_story_image', 0 ) );
-$img_url = $img_id ? wp_get_attachment_image_url( $img_id, 'large' ) : samias_closet_get_placeholder_url( 'story' );
+$img_id     = absint( get_theme_mod( 'sc_story_image', 0 ) );
+$img_url    = $img_id ? wp_get_attachment_image_url( $img_id, 'large' ) : samias_closet_get_placeholder_url( 'story' );
+$owner_av   = absint( get_theme_mod( 'sc_owner_avatar', 0 ) );
+$avatar_url = $owner_av ? wp_get_attachment_image_url( $owner_av, 'thumbnail' ) : '';
 ?>
 <main id="primary" class="sc-main">
 	<section class="sc-section sc-about-page" aria-labelledby="sc-about-heading">
 		<div class="sc-container sc-brand-story__grid">
 			<div class="sc-brand-story__content">
-				<div style="margin-bottom: 1.25rem;">
+				<div style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 1rem;">
 					<?php samias_closet_render_logo( 'showcase' ); ?>
+					<?php if ( $avatar_url ) : ?>
+						<img src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php esc_attr_e( 'Md. Humaun Husen Rahi', 'samias-closet' ); ?>" style="width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--sc-border-hairline);" />
+					<?php endif; ?>
 				</div>
 				<p class="sc-kicker"><?php esc_html_e( 'Rajnagar, Moulvibazar, Bangladesh', 'samias-closet' ); ?></p>
 				<h1 id="sc-about-heading" class="sc-page-title"><?php esc_html_e( "About SAMIA'S CLOSET", 'samias-closet' ); ?></h1>

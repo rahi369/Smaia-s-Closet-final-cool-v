@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Calendar,
+  Camera,
   Check,
   Code2,
   Edit3,
@@ -11,9 +12,12 @@ import {
   MapPin,
   MousePointerClick,
   PackagePlus,
+  Palette,
   RotateCcw,
   Trash2,
   TrendingUp,
+  Upload,
+  User as UserIcon,
 } from 'lucide-react';
 import themeManifest from '../data/themeManifest.json';
 import { CatalogItem } from '../data/storeCatalog';
@@ -22,6 +26,7 @@ import {
   ClickEventLog,
   LanguageCode,
   LogoMode,
+  MediaGalleryItem,
   OrderStatus,
   ProductClickRecord,
   SessionOrder,
@@ -30,12 +35,14 @@ import {
   SupportMessage,
 } from '../types/storeTypes';
 import { BrandLogo, OFFICIAL_LOGO_SRC } from './BrandLogo';
+import { compressGalleryImage } from '../utils/imageUpload';
 
 type AdminSection =
   | 'overview'
   | 'click-analytics'
   | 'orders'
   | 'products'
+  | 'media-gallery'
   | 'customers'
   | 'inventory'
   | 'settings'
@@ -51,7 +58,8 @@ const ADMIN_NAV: { id: AdminSection; labelBn: string; labelEn: string }[] = [
   { id: 'overview', labelBn: 'ওভারভিউ ও লাভ-ক্ষতি', labelEn: 'Overview & Profit' },
   { id: 'click-analytics', labelBn: 'কাস্টমার ক্লিক এনালাইটিক্স', labelEn: 'Customer Clicks' },
   { id: 'orders', labelBn: 'অর্ডার ম্যানেজমেন্ট', labelEn: 'Orders (Admin)' },
-  { id: 'products', labelBn: 'প্রোডাক্ট ও স্টক (WC)', labelEn: 'Products & Stock' },
+  { id: 'products', labelBn: 'প্রোডাক্ট ও ফটো আপলোড', labelEn: 'Products & Photos' },
+  { id: 'media-gallery', labelBn: 'গ্যালারি, প্রোফাইল ও থিম', labelEn: 'Gallery, Profile & Theme' },
   { id: 'settings', labelBn: 'ওয়েবসাইট ও লোগো সেটিংস', labelEn: 'Website & Logo (Edit All)' },
   { id: 'customers', labelBn: 'কাস্টমার তালিকা', labelEn: 'Customers' },
   { id: 'coupons', labelBn: 'ভাউচার ও কুপন', labelEn: 'Coupons (WC)' },
@@ -229,39 +237,186 @@ export function OwnerControlCenter({
     setCotmApprovedKey(`cotm_2026-12_${slug}`);
   }
 
-  function handleFileUploadToSetting(
-    e: React.ChangeEvent<HTMLInputElement>,
-    field: 'customLogoUrl' | 'heroImageUrl' | 'storyImageUrl'
-  ) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        const next: StoreSettings = {
-          ...storeSettings,
-          [field]: reader.result,
-          ...(field === 'customLogoUrl' ? { logoMode: 'custom' as LogoMode } : {}),
-        };
-        onUpdateStoreSettings(next);
-        setSettingsSavedNotice(
-          lang === 'bn' ? 'নতুন ছবি আপলোড ও সেভ সম্পন্ন হয়েছে।' : 'Uploaded image saved and applied.'
-        );
-      }
+  type UploadImageSettingField =
+    | 'customLogoUrl'
+    | 'ownerAvatarUrl'
+    | 'heroImageUrl'
+    | 'storyImageUrl'
+    | 'collectionWomenImage'
+    | 'collectionMenImage'
+    | 'collectionNewArrivalsImage'
+    | 'collectionOffersImage'
+    | 'themeBackgroundImageUrl';
+
+  const [uploadStatusMsg, setUploadStatusMsg] = useState('');
+
+  function appendToMediaLibrary(items: MediaGalleryItem[], base: StoreSettings): StoreSettings {
+    const existingUrls = new Set((base.mediaLibrary || []).map((m) => m.url));
+    const uniqueNew = items.filter((item) => !existingUrls.has(item.url));
+    return {
+      ...base,
+      mediaLibrary: [...uniqueNew, ...(base.mediaLibrary || [])].slice(0, 36),
     };
-    reader.readAsDataURL(file);
   }
 
-  function handleProductImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileUploadToSetting(
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: UploadImageSettingField
+  ) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setProdImage(reader.result);
+
+    const maxDim =
+      field === 'ownerAvatarUrl' || field === 'customLogoUrl' ? 480 : 1000;
+
+    try {
+      const dataUrl = await compressGalleryImage(file, { maxDimension: maxDim, quality: 0.84 });
+      const galleryEntry: MediaGalleryItem = {
+        id: `media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: file.name.replace(/\.[^.]+$/, '') || field,
+        url: dataUrl,
+        addedAt: new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+          month: 'short',
+          day: 'numeric',
+        }),
+      };
+
+      const next: StoreSettings = appendToMediaLibrary([galleryEntry], {
+        ...storeSettings,
+        [field]: dataUrl,
+        ...(field === 'customLogoUrl' ? { logoMode: 'custom' as LogoMode } : {}),
+      });
+      onUpdateStoreSettings(next);
+
+      const okMsg =
+        lang === 'bn'
+          ? `গ্যালারি থেকে “${galleryEntry.label}” আপলোড ও সেভ সম্পন্ন হয়েছে।`
+          : `Uploaded “${galleryEntry.label}” from gallery and applied live.`;
+      setSettingsSavedNotice(okMsg);
+      setUploadStatusMsg(okMsg);
+    } catch {
+      const errMsg =
+        lang === 'bn'
+          ? 'ছবিটি প্রসেস করা যায়নি। অনুগ্রহ করে JPG/PNG/WebP ছবি নির্বাচন করুন।'
+          : 'Unable to process selected image file. Please try another photo.';
+      setUploadStatusMsg(errMsg);
+    }
+  }
+
+  async function handleProductImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressGalleryImage(file, { maxDimension: 900, quality: 0.84 });
+      setProdImage(dataUrl);
+      const entry: MediaGalleryItem = {
+        id: `media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: prodName.trim() || file.name.replace(/\.[^.]+$/, '') || 'Product Photo',
+        url: dataUrl,
+        addedAt: new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+          month: 'short',
+          day: 'numeric',
+        }),
+      };
+      onUpdateStoreSettings(appendToMediaLibrary([entry], storeSettings));
+      setProdNotice(
+        lang === 'bn'
+          ? 'গ্যালারি থেকে প্রোডাক্টের ছবি আপলোড হয়েছে। নিচে “প্রোডাক্ট সেভ/যোগ করুন” বাটনে চাপুন।'
+          : 'Product photo uploaded from gallery. Click Save/Add Product below to publish.'
+      );
+    } catch {
+      setProdNotice(
+        lang === 'bn'
+          ? 'ছবি আপলোড ব্যর্থ হয়েছে। অনুগ্রহ করে অন্য ছবি চেষ্টা করুন।'
+          : 'Failed to process product photo.'
+      );
+    }
+  }
+
+  async function handleQuickRowPhotoUpload(
+    e: React.ChangeEvent<HTMLInputElement>,
+    product: CatalogItem
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressGalleryImage(file, { maxDimension: 900, quality: 0.84 });
+      onUpdateProduct({ ...product, image: dataUrl });
+      const entry: MediaGalleryItem = {
+        id: `media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: product.name,
+        url: dataUrl,
+        addedAt: new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+          month: 'short',
+          day: 'numeric',
+        }),
+      };
+      onUpdateStoreSettings(appendToMediaLibrary([entry], storeSettings));
+      setProdNotice(
+        lang === 'bn'
+          ? `“${product.nameBn || product.name}”-এর নতুন ফটো গ্যালারি থেকে পরিবর্তন করা হয়েছে।`
+          : `Updated photo for “${product.name}” straight from gallery.`
+      );
+    } catch {
+      setProdNotice(
+        lang === 'bn' ? 'ফটো পরিবর্তন করা যায়নি।' : 'Unable to replace product photo.'
+      );
+    }
+  }
+
+  async function handleMultiGalleryUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const processed: MediaGalleryItem[] = [];
+    for (const file of files) {
+      try {
+        const dataUrl = await compressGalleryImage(file, { maxDimension: 960, quality: 0.83 });
+        processed.push({
+          id: `media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          label: file.name.replace(/\.[^.]+$/, '') || 'Gallery Photo',
+          url: dataUrl,
+          addedAt: new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+            month: 'short',
+            day: 'numeric',
+          }),
+        });
+      } catch {
+        // skip unreadable file
       }
-    };
-    reader.readAsDataURL(file);
+    }
+    if (processed.length > 0) {
+      onUpdateStoreSettings(appendToMediaLibrary(processed, storeSettings));
+      setUploadStatusMsg(
+        lang === 'bn'
+          ? `গ্যালারি থেকে ${processed.length} টি ছবি মিডিয়া লাইব্রেরিতে যুক্ত হয়েছে।`
+          : `Added ${processed.length} photo(s) from device gallery to Media Library.`
+      );
+    }
+  }
+
+  function applyMediaToTarget(url: string, target: UploadImageSettingField | 'productForm') {
+    if (target === 'productForm') {
+      setProdImage(url);
+      setSection('products');
+      setProdNotice(
+        lang === 'bn'
+          ? 'গ্যালারি থেকে ছবি নির্বাচন করা হয়েছে। এখন প্রোডাক্ট তথ্য দিয়ে সেভ করুন।'
+          : 'Selected photo from gallery for the product form.'
+      );
+      return;
+    }
+    onUpdateStoreSettings({
+      ...storeSettings,
+      [target]: url,
+      ...(target === 'customLogoUrl' ? { logoMode: 'custom' as LogoMode } : {}),
+    });
+    setUploadStatusMsg(
+      lang === 'bn' ? 'গ্যালারির ছবিটি সফলভাবে সেট করা হয়েছে।' : 'Gallery photo applied successfully.'
+    );
   }
 
   function startEditProduct(p: CatalogItem) {
@@ -350,16 +505,43 @@ export function OwnerControlCenter({
       <div className="border border-[#F4F3EE]/12 grid grid-cols-1 lg:grid-cols-12 min-h-[680px]">
         {/* Noir Admin Sidebar */}
         <aside className="lg:col-span-3 bg-[#111111] text-[#F4F3EE] p-5 flex flex-col border-b lg:border-b-0 lg:border-r border-[#F4F3EE]/12">
-          <div className="pb-5 mb-4 border-b border-[#F4F3EE]/12 space-y-2">
+          <div className="pb-5 mb-4 border-b border-[#F4F3EE]/12 space-y-3">
             <BrandLogo
               mode={storeSettings.logoMode}
               customLogoUrl={storeSettings.customLogoUrl}
               siteName={storeSettings.siteName}
               variant="drawer"
             />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6BB0A1]">
-              {storeSettings.ownerName}
-            </p>
+            <div className="flex items-center gap-3 pt-1">
+              <div className="relative w-11 h-11 bg-[#18181B] border border-[#F4F3EE]/20 overflow-hidden shrink-0 flex items-center justify-center">
+                {storeSettings.ownerAvatarUrl ? (
+                  <img
+                    src={storeSettings.ownerAvatarUrl}
+                    alt={storeSettings.ownerName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <UserIcon className="w-5 h-5 text-[#6BB0A1]" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold text-[#6BB0A1] truncate">
+                  {storeSettings.ownerName}
+                </p>
+                <label className="inline-flex items-center gap-1 text-[10px] text-[#B3B4AE] hover:text-[#F4F3EE] cursor-pointer underline">
+                  <Camera className="w-3 h-3 text-[#C1155B]" />
+                  <span>
+                    {lang === 'bn' ? 'প্রোফাইল ছবি আপলোড' : 'Upload Profile Pic'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleFileUploadToSetting(e, 'ownerAvatarUrl')}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
             <p className="text-[11px] text-[#B3B4AE] flex items-center gap-1.5">
               <MapPin className="w-3 h-3 text-[#C1155B] shrink-0" />
               <span>{storeSettings.businessLocation}</span>
@@ -1087,29 +1269,72 @@ export function OwnerControlCenter({
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="space-y-1">
-                    <span className="font-semibold">
-                      {lang === 'bn' ? 'ছবি আপলোড করুন' : 'Upload Product Photo'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleProductImageUpload}
-                      className="block w-full text-xs text-[#B3B4AE] file:mr-3 file:py-1.5 file:px-3 file:border-0 file:bg-[#C1155B] file:text-[#F4F3EE]"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="font-semibold">
-                      {lang === 'bn' ? 'অথবা ছবির লিংক (URL)' : 'Or Image URL'}
-                    </span>
-                    <input
-                      type="text"
-                      value={prodImage}
-                      onChange={(e) => setProdImage(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 text-[#F4F3EE]"
-                    />
-                  </label>
+                <div className="bg-[#18181B] border border-[#F4F3EE]/12 p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="w-20 h-24 bg-[#111111] border border-[#F4F3EE]/15 overflow-hidden shrink-0">
+                      <img
+                        src={prodImage}
+                        alt="Product preview"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label className="space-y-1.5">
+                        <span className="font-semibold block text-[#6BB0A1]">
+                          {lang === 'bn'
+                            ? 'সরাসরি গ্যালারি থেকে প্রোডাক্টের ফটো আপলোড করুন'
+                            : 'Upload Product Photo from Device Gallery'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleProductImageUpload}
+                          className="block w-full text-xs text-[#B3B4AE] file:mr-3 file:py-2 file:px-3.5 file:border-0 file:bg-[#C1155B] file:text-[#F4F3EE] file:font-semibold file:cursor-pointer"
+                        />
+                      </label>
+                      <label className="space-y-1.5">
+                        <span className="font-semibold block">
+                          {lang === 'bn' ? 'অথবা ছবির লিংক (URL)' : 'Or Image URL'}
+                        </span>
+                        <input
+                          type="text"
+                          value={prodImage}
+                          onChange={(e) => setProdImage(e.target.value)}
+                          className="w-full px-3 py-2 bg-[#111111] border border-[#F4F3EE]/15 text-[#F4F3EE]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {(storeSettings.mediaLibrary || []).length > 0 && (
+                    <div className="pt-2 border-t border-[#F4F3EE]/10 space-y-1.5">
+                      <span className="text-[11px] text-[#B3B4AE] block">
+                        {lang === 'bn'
+                          ? 'অথবা আপনার আপলোড করা গ্যালারি থেকে বাছাই করুন:'
+                          : 'Or pick from your uploaded Gallery Library:'}
+                      </span>
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        {(storeSettings.mediaLibrary || []).slice(0, 10).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setProdImage(m.url)}
+                            className={`w-12 h-14 shrink-0 border overflow-hidden ${
+                              prodImage === m.url ? 'border-[#C1155B]' : 'border-[#F4F3EE]/15'
+                            }`}
+                            title={m.label}
+                          >
+                            <img
+                              src={m.url}
+                              alt={m.label}
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <label className="block space-y-1">
@@ -1148,7 +1373,7 @@ export function OwnerControlCenter({
                       <th className="py-2 pr-3">{lang === 'bn' ? 'নাম' : 'Product'}</th>
                       <th className="py-2 pr-3">{lang === 'bn' ? 'বিভাগ' : 'Dept'}</th>
                       <th className="py-2 pr-3">{lang === 'bn' ? 'দাম' : 'Price'}</th>
-                      <th className="py-2">{lang === 'bn' ? 'অ্যাকশন' : 'Actions'}</th>
+                      <th className="py-2">{lang === 'bn' ? 'অ্যাকশন ও ফটো বদল' : 'Actions & Photo'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1188,6 +1413,25 @@ export function OwnerControlCenter({
                         </td>
                         <td className="py-2">
                           <div className="flex items-center gap-2">
+                            <label
+                              className="px-2 py-1.5 border border-[#F4F3EE]/20 hover:border-[#C1155B] text-[#F4F3EE] inline-flex items-center gap-1 cursor-pointer"
+                              title={
+                                lang === 'bn'
+                                  ? 'গ্যালারি থেকে ফটো পরিবর্তন করুন'
+                                  : 'Replace photo from gallery'
+                              }
+                            >
+                              <Camera className="w-3.5 h-3.5 text-[#C1155B]" />
+                              <span className="hidden sm:inline text-[10px]">
+                                {lang === 'bn' ? 'ফটো' : 'Photo'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => handleQuickRowPhotoUpload(e, p)}
+                                className="sr-only"
+                              />
+                            </label>
                             <button
                               type="button"
                               onClick={() => startEditProduct(p)}
@@ -1214,6 +1458,506 @@ export function OwnerControlCenter({
             </div>
           )}
 
+          {/* DEDICATED GALLERY, PROFILE PICTURE & THEME STUDIO */}
+          {section === 'media-gallery' && (
+            <div className="space-y-6">
+              <div className="border-b border-[#F4F3EE]/12 pb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6BB0A1]">
+                    {lang === 'bn'
+                      ? 'মোবাইল বা কম্পিউটারের গ্যালারি থেকে সরাসরি ছবি আপলোড ও সেট করুন'
+                      : 'Direct Device Gallery Uploader · Products, Profile, Logo & Theme'}
+                  </p>
+                  <h2 className="font-serif text-3xl text-[#F4F3EE]">
+                    {lang === 'bn'
+                      ? 'গ্যালারি, প্রোফাইল পিকচার ও থিম এডিটর'
+                      : 'Gallery Uploader, Profile & Theme'}
+                  </h2>
+                </div>
+                <label className="inline-flex items-center gap-2 bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  <span>
+                    {lang === 'bn'
+                      ? 'গ্যালারি থেকে একসাথে ছবি যোগ করুন'
+                      : 'Upload Multiple Photos from Gallery'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleMultiGalleryUpload}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              {uploadStatusMsg && (
+                <div className="bg-[#111111] border border-[#6BB0A1]/50 px-4 py-3 text-xs text-[#6BB0A1] flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>{uploadStatusMsg}</span>
+                </div>
+              )}
+
+              {/* Owner Profile Picture & Brand Logo Direct Gallery Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+                <div className="bg-[#111111] border border-[#F4F3EE]/12 p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[#6BB0A1] font-semibold uppercase tracking-[0.08em]">
+                      <UserIcon className="w-4 h-4" />
+                      <span>
+                        {lang === 'bn'
+                          ? 'স্বত্বাধিকারীর প্রোফাইল পিকচার'
+                          : 'Owner Profile Picture'}
+                      </span>
+                    </div>
+                    {storeSettings.ownerAvatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateStoreSettings({ ...storeSettings, ownerAvatarUrl: '' })
+                        }
+                        className="text-[11px] text-[#C1155B] hover:underline"
+                      >
+                        {lang === 'bn' ? 'মুছে ফেলুন' : 'Remove'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-20 bg-[#18181B] border border-[#F4F3EE]/15 overflow-hidden shrink-0 flex items-center justify-center">
+                      {storeSettings.ownerAvatarUrl ? (
+                        <img
+                          src={storeSettings.ownerAvatarUrl}
+                          alt={storeSettings.ownerName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <UserIcon className="w-7 h-7 text-[#6BB0A1]" />
+                      )}
+                    </div>
+                    <div className="space-y-2 flex-1">
+                      <p className="font-medium text-[#F4F3EE]">{storeSettings.ownerName}</p>
+                      <p className="text-[11px] text-[#B3B4AE]">
+                        {lang === 'bn'
+                          ? 'অ্যাডমিন প্যানেল, যোগাযোগ ও আমাদের সম্পর্কে পেইজে প্রদর্শিত হবে।'
+                          : 'Displayed across Owner Admin Panel, Contact Rahi, and About pages.'}
+                      </p>
+                      <label className="inline-flex items-center gap-1.5 bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-3.5 py-2 font-semibold uppercase tracking-[0.06em] cursor-pointer">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>
+                          {lang === 'bn'
+                            ? 'গ্যালারি থেকে প্রোফাইল ছবি দিন'
+                            : 'Choose from Gallery'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileUploadToSetting(e, 'ownerAvatarUrl')}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[#111111] border border-[#F4F3EE]/12 p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[#6BB0A1] font-semibold uppercase tracking-[0.08em]">
+                      <ImageIcon className="w-4 h-4" />
+                      <span>
+                        {lang === 'bn' ? 'ওয়েবসাইটের লোগো আপলোড' : 'Brand Logo Upload'}
+                      </span>
+                    </div>
+                    {storeSettings.logoMode !== 'official' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateStoreSettings({ ...storeSettings, logoMode: 'official' })
+                        }
+                        className="text-[11px] text-[#6BB0A1] hover:underline"
+                      >
+                        {lang === 'bn' ? 'অফিসিয়াল লোগো ফিরান' : 'Use Official Logo'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 shrink-0">
+                      <BrandLogo
+                        mode={storeSettings.logoMode}
+                        customLogoUrl={storeSettings.customLogoUrl}
+                        siteName={storeSettings.siteName}
+                        variant="header"
+                      />
+                    </div>
+                    <div className="space-y-2 flex-1">
+                      <p className="text-[11px] text-[#B3B4AE]">
+                        {lang === 'bn'
+                          ? 'গ্যালারি থেকে নতুন লোগো আপলোড করলে হেডার ও ফুটারে সাথে সাথে পরিবর্তন হবে।'
+                          : 'Upload any logo photo straight from your gallery to update header & footer.'}
+                      </p>
+                      <label className="inline-flex items-center gap-1.5 bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-3.5 py-2 font-semibold uppercase tracking-[0.06em] cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {lang === 'bn' ? 'গ্যালারি থেকে লোগো দিন' : 'Upload Logo from Gallery'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileUploadToSetting(e, 'customLogoUrl')}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Storefront Banners, Collection Covers & Theme Backdrop */}
+              <div className="bg-[#111111] border border-[#F4F3EE]/12 p-5 space-y-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[#6BB0A1] font-semibold uppercase tracking-[0.08em]">
+                    <Palette className="w-4 h-4" />
+                    <span>
+                      {lang === 'bn'
+                        ? 'হোমপেজ ব্যানার, কালেকশন ও থিম ব্যাকগ্রাউন্ড ছবি'
+                        : 'Homepage Banners, Collections & Theme Visuals'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {(
+                    [
+                      {
+                        field: 'heroImageUrl',
+                        labelBn: 'হিরো মেইন ব্যানার',
+                        labelEn: 'Hero Banner',
+                        src: storeSettings.heroImageUrl,
+                      },
+                      {
+                        field: 'storyImageUrl',
+                        labelBn: 'ব্র্যান্ড স্টোরি / About ছবি',
+                        labelEn: 'Brand Story Image',
+                        src: storeSettings.storyImageUrl,
+                      },
+                      {
+                        field: 'collectionWomenImage',
+                        labelBn: 'মেয়েদের কালেকশন কার্ড',
+                        labelEn: "Women's Card Cover",
+                        src: storeSettings.collectionWomenImage,
+                      },
+                      {
+                        field: 'collectionMenImage',
+                        labelBn: 'ছেলেদের কালেকশন কার্ড',
+                        labelEn: "Men's Card Cover",
+                        src: storeSettings.collectionMenImage,
+                      },
+                      {
+                        field: 'collectionNewArrivalsImage',
+                        labelBn: 'নতুন কালেকশন কার্ড',
+                        labelEn: 'New Arrivals Cover',
+                        src: storeSettings.collectionNewArrivalsImage,
+                      },
+                      {
+                        field: 'collectionOffersImage',
+                        labelBn: 'স্পেশাল অফার কার্ড',
+                        labelEn: 'Special Offers Cover',
+                        src: storeSettings.collectionOffersImage,
+                      },
+                      {
+                        field: 'themeBackgroundImageUrl',
+                        labelBn: 'থিম ব্যাকগ্রাউন্ড ছবি (ঐচ্ছিক)',
+                        labelEn: 'Theme Backdrop (Optional)',
+                        src: storeSettings.themeBackgroundImageUrl,
+                      },
+                    ] as {
+                      field: UploadImageSettingField;
+                      labelBn: string;
+                      labelEn: string;
+                      src: string;
+                    }[]
+                  ).map((slot) => (
+                    <div
+                      key={slot.field}
+                      className="bg-[#18181B] border border-[#F4F3EE]/12 p-3 flex flex-col gap-2.5"
+                    >
+                      <div className="aspect-[4/3] bg-[#111111] border border-[#F4F3EE]/10 overflow-hidden flex items-center justify-center">
+                        {slot.src ? (
+                          <img
+                            src={slot.src}
+                            alt={slot.labelEn}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-[11px] text-[#B3B4AE]">
+                            {lang === 'bn' ? 'ডিফল্ট থিম' : 'Default Solid'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-semibold text-[#F4F3EE] truncate">
+                        {lang === 'bn' ? slot.labelBn : slot.labelEn}
+                      </p>
+                      <div className="flex items-center gap-2 mt-auto">
+                        <label className="flex-1 text-center bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] py-1.5 px-2 font-semibold uppercase tracking-[0.05em] cursor-pointer">
+                          <span>{lang === 'bn' ? 'গ্যালারি আপলোড' : 'Upload'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleFileUploadToSetting(e, slot.field)}
+                            className="sr-only"
+                          />
+                        </label>
+                        {slot.field === 'themeBackgroundImageUrl' && slot.src && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateStoreSettings({
+                                ...storeSettings,
+                                themeBackgroundImageUrl: '',
+                              })
+                            }
+                            className="px-2 py-1.5 border border-[#F4F3EE]/20 text-[#B3B4AE] hover:text-[#F4F3EE]"
+                            aria-label="Clear theme background"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Theme Color Palette & Presets */}
+              <div className="bg-[#111111] border border-[#F4F3EE]/12 p-5 space-y-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold uppercase tracking-[0.08em] text-[#6BB0A1]">
+                    {lang === 'bn'
+                      ? 'লাইভ থিম কালার ও স্টাইল পরিবর্তন'
+                      : 'Live Theme Palette & Color Controls'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateStoreSettings({
+                        ...storeSettings,
+                        themeCanvasBg: '#111111',
+                        themeSurfaceBg: '#18181B',
+                        accentPrimary: '#C1155B',
+                        accentSecondary: '#6BB0A1',
+                        themeBackgroundImageUrl: '',
+                      })
+                    }
+                    className="text-[11px] text-[#6BB0A1] hover:underline"
+                  >
+                    {lang === 'bn' ? 'অফিসিয়াল লোগো থিম রিসেট' : 'Reset Official Noir Theme'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    {
+                      name: lang === 'bn' ? 'অফিসিয়াল নোয়ার × ক্রিমসন' : 'Official Noir × Crimson',
+                      canvas: '#111111',
+                      surface: '#18181B',
+                      primary: '#C1155B',
+                      secondary: '#6BB0A1',
+                    },
+                    {
+                      name: lang === 'bn' ? 'ডিপ ফরেস্ট × টিল' : 'Forest Atelier × Teal',
+                      canvas: '#0D1714',
+                      surface: '#14241F',
+                      primary: '#C1155B',
+                      secondary: '#A9C4BC',
+                    },
+                    {
+                      name: lang === 'bn' ? 'রয়্যাল চেরি × গোল্ড' : 'Obsidian × Champagne',
+                      canvas: '#121212',
+                      surface: '#1B1A18',
+                      primary: '#B69A68',
+                      secondary: '#6BB0A1',
+                    },
+                  ].map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() =>
+                        onUpdateStoreSettings({
+                          ...storeSettings,
+                          themeCanvasBg: preset.canvas,
+                          themeSurfaceBg: preset.surface,
+                          accentPrimary: preset.primary,
+                          accentSecondary: preset.secondary,
+                        })
+                      }
+                      className="px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 hover:border-[#6BB0A1] inline-flex items-center gap-2"
+                    >
+                      <span
+                        className="w-3 h-3 border border-white/25"
+                        style={{ backgroundColor: preset.primary }}
+                      />
+                      <span
+                        className="w-3 h-3 border border-white/25"
+                        style={{ backgroundColor: preset.secondary }}
+                      />
+                      <span>{preset.name}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                  <label className="space-y-1">
+                    <span>{lang === 'bn' ? 'মূল ব্যাকগ্রাউন্ড' : 'Canvas Bg'}</span>
+                    <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
+                      <input
+                        type="color"
+                        value={storeSettings.themeCanvasBg || '#111111'}
+                        onChange={(e) =>
+                          onUpdateStoreSettings({ ...storeSettings, themeCanvasBg: e.target.value })
+                        }
+                        className="w-6 h-6 bg-transparent border-0 cursor-pointer"
+                      />
+                      <span className="font-mono text-[11px]">{storeSettings.themeCanvasBg}</span>
+                    </div>
+                  </label>
+                  <label className="space-y-1">
+                    <span>{lang === 'bn' ? 'কার্ড সারফেস' : 'Surface Card'}</span>
+                    <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
+                      <input
+                        type="color"
+                        value={storeSettings.themeSurfaceBg || '#18181B'}
+                        onChange={(e) =>
+                          onUpdateStoreSettings({
+                            ...storeSettings,
+                            themeSurfaceBg: e.target.value,
+                          })
+                        }
+                        className="w-6 h-6 bg-transparent border-0 cursor-pointer"
+                      />
+                      <span className="font-mono text-[11px]">{storeSettings.themeSurfaceBg}</span>
+                    </div>
+                  </label>
+                  <label className="space-y-1">
+                    <span>{lang === 'bn' ? 'প্রাইমারি অ্যাকসেন্ট' : 'Primary Accent'}</span>
+                    <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
+                      <input
+                        type="color"
+                        value={storeSettings.accentPrimary || '#C1155B'}
+                        onChange={(e) =>
+                          onUpdateStoreSettings({ ...storeSettings, accentPrimary: e.target.value })
+                        }
+                        className="w-6 h-6 bg-transparent border-0 cursor-pointer"
+                      />
+                      <span className="font-mono text-[11px]">{storeSettings.accentPrimary}</span>
+                    </div>
+                  </label>
+                  <label className="space-y-1">
+                    <span>{lang === 'bn' ? 'সেকেন্ডারি টিল' : 'Secondary Accent'}</span>
+                    <div className="flex items-center gap-2 bg-[#18181B] border border-[#F4F3EE]/15 px-2.5 py-1.5">
+                      <input
+                        type="color"
+                        value={storeSettings.accentSecondary || '#6BB0A1'}
+                        onChange={(e) =>
+                          onUpdateStoreSettings({
+                            ...storeSettings,
+                            accentSecondary: e.target.value,
+                          })
+                        }
+                        className="w-6 h-6 bg-transparent border-0 cursor-pointer"
+                      />
+                      <span className="font-mono text-[11px]">
+                        {storeSettings.accentSecondary}
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* Reusable Uploaded Media Gallery */}
+              <div className="bg-[#111111] border border-[#F4F3EE]/12 p-5 space-y-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold uppercase tracking-[0.08em] text-[#6BB0A1]">
+                    {lang === 'bn'
+                      ? `আপনার আপলোড করা গ্যালারি লাইব্রেরি (${(storeSettings.mediaLibrary || []).length})`
+                      : `Uploaded Gallery Library (${(storeSettings.mediaLibrary || []).length})`}
+                  </h3>
+                </div>
+                {(storeSettings.mediaLibrary || []).length === 0 ? (
+                  <p className="text-[#B3B4AE]">
+                    {lang === 'bn'
+                      ? 'উপরের যেকোনো আপলোড বাটন থেকে আপনার ফোন বা কম্পিউটারের গ্যালারি থেকে ছবি আপলোড করলে সেগুলো এখানে সংরক্ষিত থাকবে এবং যেকোনো জায়গায় ব্যবহার করতে পারবেন।'
+                      : 'Upload photos from your phone or computer gallery above to store them here for 1-click reuse across products, profile, logo, or banners.'}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(storeSettings.mediaLibrary || []).map((item) => (
+                      <div
+                        key={item.id}
+                        className="bg-[#18181B] border border-[#F4F3EE]/12 p-3 space-y-2.5"
+                      >
+                        <div className="aspect-[4/3] bg-[#111111] overflow-hidden">
+                          <img
+                            src={item.url}
+                            alt={item.label}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-medium text-[#F4F3EE] truncate">{item.label}</p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateStoreSettings({
+                                ...storeSettings,
+                                mediaLibrary: (storeSettings.mediaLibrary || []).filter(
+                                  (m) => m.id !== item.id
+                                ),
+                              })
+                            }
+                            className="text-[#B3B4AE] hover:text-[#C1155B]"
+                            aria-label={`Delete ${item.label}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                          <button
+                            type="button"
+                            onClick={() => applyMediaToTarget(item.url, 'productForm')}
+                            className="py-1 px-2 border border-[#F4F3EE]/15 hover:border-[#6BB0A1] text-[#F4F3EE]"
+                          >
+                            {lang === 'bn' ? 'প্রোডাক্টে নিন' : 'Use in Product'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => applyMediaToTarget(item.url, 'ownerAvatarUrl')}
+                            className="py-1 px-2 border border-[#F4F3EE]/15 hover:border-[#6BB0A1] text-[#F4F3EE]"
+                          >
+                            {lang === 'bn' ? 'প্রোফাইল ছবি' : 'Set Profile Pic'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => applyMediaToTarget(item.url, 'customLogoUrl')}
+                            className="py-1 px-2 border border-[#F4F3EE]/15 hover:border-[#C1155B] text-[#F4F3EE]"
+                          >
+                            {lang === 'bn' ? 'লোগো সেট' : 'Set as Logo'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => applyMediaToTarget(item.url, 'heroImageUrl')}
+                            className="py-1 px-2 border border-[#F4F3EE]/15 hover:border-[#C1155B] text-[#F4F3EE]"
+                          >
+                            {lang === 'bn' ? 'হিরো ব্যানার' : 'Set Hero'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* FULL WEBSITE & LOGO SETTINGS — EDIT EVERYTHING */}
           {section === 'settings' && (
             <div className="space-y-6">
@@ -1230,19 +1974,31 @@ export function OwnerControlCenter({
                       : 'Full Website & Logo Settings'}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetStoreSettings();
-                    setSettingsSavedNotice(
-                      lang === 'bn' ? 'ডিফল্ট সেটিংস ফিরিয়ে আনা হয়েছে।' : 'Restored defaults.'
-                    );
-                  }}
-                  className="inline-flex items-center gap-1.5 border border-[#F4F3EE]/20 px-3 py-1.5 text-xs text-[#B3B4AE] hover:text-[#F4F3EE]"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{lang === 'bn' ? 'ডিফল্ট রিসেট' : 'Reset Defaults'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSection('media-gallery')}
+                    className="inline-flex items-center gap-1.5 border border-[#6BB0A1]/50 px-3 py-1.5 text-xs text-[#6BB0A1] hover:text-[#F4F3EE]"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>
+                      {lang === 'bn' ? 'গ্যালারি, প্রোফাইল ও থিম স্টুডিও' : 'Gallery, Profile & Theme'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetStoreSettings();
+                      setSettingsSavedNotice(
+                        lang === 'bn' ? 'ডিফল্ট সেটিংস ফিরিয়ে আনা হয়েছে।' : 'Restored defaults.'
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 border border-[#F4F3EE]/20 px-3 py-1.5 text-xs text-[#B3B4AE] hover:text-[#F4F3EE]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{lang === 'bn' ? 'ডিফল্ট রিসেট' : 'Reset Defaults'}</span>
+                  </button>
+                </div>
               </div>
 
               {/* 1. Brand Logo Option */}
@@ -1654,6 +2410,33 @@ export function OwnerControlCenter({
                     className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 text-[#F4F3EE]"
                   />
                 </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'ব্র্যান্ড স্টোরি / About ছবি আপলোড' : 'Upload Story / About Photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileUploadToSetting(e, 'storyImageUrl')}
+                      className="block w-full text-xs text-[#B3B4AE] file:mr-3 file:py-1.5 file:px-3 file:border-0 file:bg-[#C1155B] file:text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'স্টোরি ছবির লিংক' : 'Story Image URL'}
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSettings.storyImageUrl}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, storyImageUrl: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 text-[#F4F3EE]"
+                    />
+                  </label>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1">

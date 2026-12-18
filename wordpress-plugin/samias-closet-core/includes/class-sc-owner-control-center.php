@@ -44,11 +44,19 @@ class SC_Owner_Control_Center {
 		if ( 'toplevel_page_samias-closet-control' !== $hook ) {
 			return;
 		}
+		wp_enqueue_media();
 		wp_enqueue_style(
 			'sc-admin-portal',
 			SC_CORE_URL . 'assets/css/admin-portal.css',
 			array(),
 			SC_CORE_VERSION
+		);
+		wp_enqueue_script(
+			'sc-admin-media',
+			SC_CORE_URL . 'assets/js/admin-media.js',
+			array( 'jquery' ),
+			SC_CORE_VERSION,
+			true
 		);
 	}
 
@@ -121,6 +129,26 @@ class SC_Owner_Control_Center {
 					set_theme_mod( 'sc_logo_mode', $mode );
 				}
 			}
+			if ( isset( $_POST['custom_logo_id'] ) ) {
+				$logo_id = absint( $_POST['custom_logo_id'] );
+				set_theme_mod( 'custom_logo', $logo_id );
+				if ( $logo_id > 0 && isset( $_POST['logo_mode'] ) && 'official' === sanitize_key( wp_unslash( $_POST['logo_mode'] ) ) ) {
+					// Keep mode as chosen; explicit custom mode enables custom logo display.
+				}
+			}
+			foreach ( array( 'sc_owner_avatar', 'sc_hero_image', 'sc_story_image', 'sc_hero_bg_image' ) as $media_mod ) {
+				if ( isset( $_POST[ $media_mod ] ) ) {
+					set_theme_mod( $media_mod, absint( $_POST[ $media_mod ] ) );
+				}
+			}
+			foreach ( array( 'sc_bg_canvas', 'sc_accent_primary', 'sc_accent_secondary' ) as $color_mod ) {
+				if ( isset( $_POST[ $color_mod ] ) ) {
+					$hex = sanitize_hex_color( wp_unslash( $_POST[ $color_mod ] ) );
+					if ( $hex ) {
+						set_theme_mod( $color_mod, $hex );
+					}
+				}
+			}
 			if ( isset( $_POST['announcement_text'] ) ) {
 				set_theme_mod( 'sc_announcement_text', sanitize_text_field( wp_unslash( $_POST['announcement_text'] ) ) );
 			}
@@ -148,7 +176,7 @@ class SC_Owner_Control_Center {
 			}
 			update_option( 'sc_maintenance_mode', ! empty( $_POST['maintenance_mode'] ) ? 1 : 0 );
 			update_option( 'sc_active_weekly_offer_copy', sanitize_text_field( wp_unslash( $_POST['weekly_offer_copy'] ?? '' ) ) );
-			SC_Core_Installer::log_activity( 'settings_updated', 'Owner updated full website identity and platform settings' );
+			SC_Core_Installer::log_activity( 'settings_updated', 'Owner updated full website identity, gallery media, and platform settings' );
 		}
 
 		wp_safe_redirect( admin_url( 'admin.php?page=samias-closet-control&tab=' . $tab . '&updated=1' ) );
@@ -414,7 +442,31 @@ class SC_Owner_Control_Center {
 						<?php endforeach; ?>
 					</tbody></table>
 				<?php elseif ( 'settings' === $tab ) : ?>
-					<h2><?php esc_html_e( 'Full Website, Brand Logo & Push Provider Settings', 'samias-closet-core' ); ?></h2>
+					<h2><?php esc_html_e( 'Full Website, Gallery Media, Profile Picture & Theme Settings', 'samias-closet-core' ); ?></h2>
+					<?php
+					$media_fields = array(
+						'custom_logo_id' => array(
+							'label' => __( 'Custom Brand Logo (from Device Gallery / Media Library)', 'samias-closet-core' ),
+							'val'   => absint( get_theme_mod( 'custom_logo', 0 ) ),
+						),
+						'sc_owner_avatar' => array(
+							'label' => __( 'Owner Profile Picture (Md. Humaun Husen Rahi)', 'samias-closet-core' ),
+							'val'   => absint( get_theme_mod( 'sc_owner_avatar', 0 ) ),
+						),
+						'sc_hero_image'   => array(
+							'label' => __( 'Homepage Hero Banner Photo', 'samias-closet-core' ),
+							'val'   => absint( get_theme_mod( 'sc_hero_image', 0 ) ),
+						),
+						'sc_story_image'  => array(
+							'label' => __( 'Brand Story & About Photo', 'samias-closet-core' ),
+							'val'   => absint( get_theme_mod( 'sc_story_image', 0 ) ),
+						),
+						'sc_hero_bg_image' => array(
+							'label' => __( 'Optional Theme Backdrop Image', 'samias-closet-core' ),
+							'val'   => absint( get_theme_mod( 'sc_hero_bg_image', 0 ) ),
+						),
+					);
+					?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="sc-admin-card sc-admin-stack">
 						<?php wp_nonce_field( 'sc_owner_admin_action', 'sc_owner_nonce' ); ?>
 						<input type="hidden" name="action" value="sc_owner_action" />
@@ -425,10 +477,37 @@ class SC_Owner_Control_Center {
 						<label><?php esc_html_e( 'Brand Logo Mode', 'samias-closet-core' ); ?>
 							<select name="logo_mode">
 								<option value="official" <?php selected( get_theme_mod( 'sc_logo_mode', 'official' ), 'official' ); ?>><?php esc_html_e( 'Official Brand Emblem & Wordmark', 'samias-closet-core' ); ?></option>
-								<option value="custom" <?php selected( get_theme_mod( 'sc_logo_mode', 'official' ), 'custom' ); ?>><?php esc_html_e( 'Custom Uploaded Logo (WordPress Site Identity)', 'samias-closet-core' ); ?></option>
+								<option value="custom" <?php selected( get_theme_mod( 'sc_logo_mode', 'official' ), 'custom' ); ?>><?php esc_html_e( 'Custom Uploaded Logo (Gallery Upload Below)', 'samias-closet-core' ); ?></option>
 								<option value="wordmark" <?php selected( get_theme_mod( 'sc_logo_mode', 'official' ), 'wordmark' ); ?>><?php esc_html_e( 'Crimson & Teal Wordmark Only', 'samias-closet-core' ); ?></option>
 							</select>
 						</label>
+
+						<div style="border: 1px solid rgba(255,255,255,0.12); padding: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+							<?php foreach ( $media_fields as $field_name => $mf ) :
+								$thumb = $mf['val'] ? wp_get_attachment_image_url( $mf['val'], 'medium' ) : '';
+								?>
+								<div class="sc-media-field" style="display: flex; flex-direction: column; gap: 8px;">
+									<strong style="font-size: 12px;"><?php echo esc_html( $mf['label'] ); ?></strong>
+									<input type="hidden" class="sc-media-id-input" name="<?php echo esc_attr( $field_name ); ?>" value="<?php echo esc_attr( $mf['val'] ); ?>" />
+									<div class="sc-media-preview">
+										<?php if ( $thumb ) : ?>
+											<img src="<?php echo esc_url( $thumb ); ?>" alt="" style="width:72px;height:72px;object-fit:cover;border:1px solid rgba(255,255,255,0.2);" />
+										<?php endif; ?>
+									</div>
+									<div style="display: flex; gap: 6px; flex-wrap: wrap;">
+										<button type="button" class="button sc-media-upload-btn" data-title="<?php echo esc_attr( $mf['label'] ); ?>"><?php esc_html_e( 'Upload from Gallery', 'samias-closet-core' ); ?></button>
+										<button type="button" class="button sc-media-remove-btn" <?php echo $thumb ? '' : 'style="display:none;"'; ?>><?php esc_html_e( 'Remove', 'samias-closet-core' ); ?></button>
+									</div>
+								</div>
+							<?php endforeach; ?>
+						</div>
+
+						<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;">
+							<label><?php esc_html_e( 'Theme Canvas Background', 'samias-closet-core' ); ?><input type="color" name="sc_bg_canvas" value="<?php echo esc_attr( get_theme_mod( 'sc_bg_canvas', '#111111' ) ); ?>" /></label>
+							<label><?php esc_html_e( 'Primary Accent (Crimson)', 'samias-closet-core' ); ?><input type="color" name="sc_accent_primary" value="<?php echo esc_attr( get_theme_mod( 'sc_accent_primary', '#C1155B' ) ); ?>" /></label>
+							<label><?php esc_html_e( 'Secondary Accent (Teal)', 'samias-closet-core' ); ?><input type="color" name="sc_accent_secondary" value="<?php echo esc_attr( get_theme_mod( 'sc_accent_secondary', '#6BB0A1' ) ); ?>" /></label>
+						</div>
+
 						<label><?php esc_html_e( 'Announcement Bar Message', 'samias-closet-core' ); ?><input type="text" name="announcement_text" value="<?php echo esc_attr( get_theme_mod( 'sc_announcement_text', '' ) ); ?>" /></label>
 						<label><?php esc_html_e( 'Hero Headline', 'samias-closet-core' ); ?><input type="text" name="hero_headline" value="<?php echo esc_attr( get_theme_mod( 'sc_hero_headline', '' ) ); ?>" /></label>
 						<label><?php esc_html_e( 'Hero Subcopy', 'samias-closet-core' ); ?><textarea name="hero_subcopy" rows="2"><?php echo esc_textarea( get_theme_mod( 'sc_hero_subcopy', '' ) ); ?></textarea></label>

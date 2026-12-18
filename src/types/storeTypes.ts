@@ -61,10 +61,18 @@ export interface SupportMessage {
 
 export type LogoMode = 'official' | 'custom' | 'wordmark';
 
+export interface MediaGalleryItem {
+  id: string;
+  label: string;
+  url: string;
+  addedAt: string;
+}
+
 export interface StoreSettings {
   siteName: string;
   siteTagline: string;
   ownerName: string;
+  ownerAvatarUrl: string;
   businessLocation: string;
   defaultLanguage: LanguageCode;
   currencySymbol: string;
@@ -80,6 +88,10 @@ export interface StoreSettings {
   heroPrimaryCta: string;
   heroSecondaryCta: string;
   heroImageUrl: string;
+  collectionWomenImage: string;
+  collectionMenImage: string;
+  collectionNewArrivalsImage: string;
+  collectionOffersImage: string;
   storyKicker: string;
   storyHeadline: string;
   storyBody: string;
@@ -99,6 +111,10 @@ export interface StoreSettings {
   supportHours: string;
   accentPrimary: string;
   accentSecondary: string;
+  themeCanvasBg: string;
+  themeSurfaceBg: string;
+  themeBackgroundImageUrl: string;
+  mediaLibrary: MediaGalleryItem[];
   maintenanceMode: boolean;
   maintenanceMessage: string;
 }
