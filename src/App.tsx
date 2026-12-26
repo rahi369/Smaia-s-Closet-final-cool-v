@@ -430,6 +430,28 @@ export default function App() {
     document.title = getPageTitle(route, storeSettings.siteName, lang, activeProduct);
   }, [route, storeSettings.siteName, lang, activeProduct]);
 
+  // Keep canonical and indexing directives accurate for each client-side route.
+  useEffect(() => {
+    const canonicalUrl = `https://saamiascloset.vercel.app${currentPath === '/' ? '/' : currentPath}`;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+
+    const privateViews = ['account', 'wishlist', 'cart', 'checkout', 'owner', 'deliverables'];
+    const shouldNoIndex = privateViews.includes(route.view);
+    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    robots.content = shouldNoIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
+  }, [currentPath, route]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
