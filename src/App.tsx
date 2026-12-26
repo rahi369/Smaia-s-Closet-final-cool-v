@@ -23,6 +23,7 @@ import { DEFAULT_STORE_SETTINGS, UI_COPY } from './data/translations';
 import { CartDrawer, SearchOverlay } from './components/StorefrontModals';
 import { BrandLogo } from './components/BrandLogo';
 import { AdminAuthGate } from './components/AdminAuthGate';
+import { SocialIconRow, SocialShowcase } from './components/SocialLinks';
 
 const ThemePackageStudio = lazy(() =>
   import('./components/ThemePackageStudio').then((m) => ({ default: m.ThemePackageStudio }))
@@ -432,7 +433,6 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setDrawerOpen(false);
         setSearchOpen(false);
         setBagOpen(false);
         setQuickViewProduct(null);
@@ -441,6 +441,24 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  // Hard-lock the underlying storefront while the left navigation menu is open
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (drawerOpen) {
+      const prevHtmlOverflow = document.documentElement.style.overflow;
+      const prevBodyOverflow = document.body.style.overflow;
+      const prevBodyTouchAction = document.body.style.touchAction;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      document.body.style.touchAction = 'none';
+      return () => {
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.body.style.touchAction = prevBodyTouchAction;
+      };
+    }
+  }, [drawerOpen]);
 
   const primaryDrawerLinks = useMemo(
     () => [
@@ -834,18 +852,33 @@ export default function App() {
   // Maintenance gate when enabled (Owner Portal remains accessible)
   const showMaintenanceGate = storeSettings.maintenanceMode && route.view !== 'owner';
 
+  const displayOwnerLabel = lang === 'bn' ? 'ওনার' : 'Owner';
+  const displayOwnerName =
+    lang === 'bn' && storeSettings.ownerName === 'Md. Humaun Husen Rahi'
+      ? 'এমডি হুমায়ুন হোসেন রাহি'
+      : storeSettings.ownerName;
+  const displayLocation =
+    lang === 'bn' && storeSettings.businessLocation === 'Rajnagar, Moulvibazar, Bangladesh'
+      ? 'রাজনগর, মৌলভীবাজার, বাংলাদেশ'
+      : storeSettings.businessLocation;
+
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#111111] text-[#F4F3EE]"
+      className="min-h-screen flex flex-col bg-[#0C0C0E] text-[#F4F3EE]"
       style={{
-        backgroundColor: storeSettings.themeCanvasBg || '#111111',
+        backgroundColor: storeSettings.themeCanvasBg === '#111111' ? '#0C0C0E' : storeSettings.themeCanvasBg || '#0C0C0E',
       }}
     >
       {/* Announcement Bar */}
       {storeSettings.announcementEnabled &&
         !announcementDismissed &&
         storeSettings.announcementText.trim() !== '' && (
-          <div className="bg-[#18181B] border-b border-[#F4F3EE]/12 text-[#F4F3EE] text-xs tracking-[0.03em] min-h-9 py-1.5 px-4 flex items-center justify-center relative">
+          <div
+            aria-hidden={drawerOpen}
+            className={`bg-[#141417] border-b border-[#F4F3EE]/10 text-[#F4F3EE]/90 text-[11px] tracking-[0.06em] min-h-9 py-1.5 px-4 flex items-center justify-center relative transition-opacity ${
+              drawerOpen ? 'pointer-events-none select-none' : ''
+            }`}
+          >
             <p className="text-center truncate pr-8">{storeSettings.announcementText}</p>
             <button
               type="button"
@@ -858,29 +891,47 @@ export default function App() {
           </div>
         )}
 
-      {/* Header: Left Official Logo + Site Name · Right Language Switcher, Utilities & Extreme-Right Drawer Menu */}
-      <header className="sticky top-0 z-40 bg-[#111111]/95 backdrop-blur-sm border-b border-[#F4F3EE]/12">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          <a
-            href="/"
-            onClick={(e) => handleLinkClick(e, '/')}
-            aria-label={storeSettings.siteName}
-            className="inline-flex items-center shrink-0"
-          >
-            <BrandLogo
-              mode={storeSettings.logoMode}
-              customLogoUrl={storeSettings.customLogoUrl}
-              siteName={storeSettings.siteName}
-              variant="header"
-            />
-          </a>
+      {/* Header: Far-Left Menu Button + Official Logo · Right Language & Utilities */}
+      <header
+        aria-hidden={drawerOpen}
+        className={`sticky top-0 z-40 bg-[#0B0B0D]/90 backdrop-blur-xl border-b border-[#F4F3EE]/10 transition-opacity ${
+          drawerOpen ? 'pointer-events-none select-none' : ''
+        }`}
+      >
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              aria-controls="sc-left-navigation-drawer"
+              className="w-10 h-10 flex items-center justify-center text-[#F4F3EE] border border-[#F4F3EE]/15 bg-[#141417] hover:border-[#C1155B] hover:text-[#F4F3EE] transition-colors shrink-0"
+            >
+              <Menu className="w-[18px] h-[18px]" />
+            </button>
+
+            <a
+              href="/"
+              onClick={(e) => handleLinkClick(e, '/')}
+              aria-label={storeSettings.siteName}
+              className="inline-flex items-center shrink-0"
+            >
+              <BrandLogo
+                mode={storeSettings.logoMode}
+                customLogoUrl={storeSettings.customLogoUrl}
+                siteName={storeSettings.siteName}
+                variant="header"
+              />
+            </a>
+          </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === 'bn' ? 'en' : 'bn'))}
               aria-label="Switch language between Bangla and English"
-              className="h-10 px-2.5 sm:px-3 border border-[#F4F3EE]/15 bg-[#18181B] hover:border-[#6BB0A1] text-xs font-medium text-[#F4F3EE] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="h-10 px-2.5 sm:px-3 border border-[#F4F3EE]/14 bg-[#141417] hover:border-[#6BB0A1] text-[11px] font-medium tracking-[0.04em] text-[#F4F3EE] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               <Globe className="w-3.5 h-3.5 text-[#6BB0A1]" />
               <span>{lang === 'bn' ? 'বাং | EN' : 'EN | বাং'}</span>
@@ -890,9 +941,9 @@ export default function App() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={t.actions.search}
-              className="w-10 h-10 flex items-center justify-center text-[#F4F3EE] hover:bg-[#18181B] transition-colors"
+              className="w-10 h-10 flex items-center justify-center text-[#F4F3EE]/90 hover:text-[#F4F3EE] hover:bg-[#141417] transition-colors"
             >
-              <Search className="w-[18px] h-[18px]" />
+              <Search className="w-[17px] h-[17px]" />
             </button>
 
             <a
@@ -902,10 +953,10 @@ export default function App() {
               className={`w-10 h-10 flex items-center justify-center transition-colors ${
                 route.view === 'account'
                   ? 'bg-[#C1155B] text-[#F4F3EE]'
-                  : 'text-[#F4F3EE] hover:bg-[#18181B]'
+                  : 'text-[#F4F3EE]/90 hover:text-[#F4F3EE] hover:bg-[#141417]'
               }`}
             >
-              <User className="w-[18px] h-[18px]" />
+              <User className="w-[17px] h-[17px]" />
             </a>
 
             <a
@@ -915,10 +966,10 @@ export default function App() {
               className={`relative w-10 h-10 flex items-center justify-center transition-colors ${
                 route.view === 'wishlist'
                   ? 'bg-[#C1155B] text-[#F4F3EE]'
-                  : 'text-[#F4F3EE] hover:bg-[#18181B]'
+                  : 'text-[#F4F3EE]/90 hover:text-[#F4F3EE] hover:bg-[#141417]'
               }`}
             >
-              <Heart className="w-[18px] h-[18px]" />
+              <Heart className="w-[17px] h-[17px]" />
               {wishlistIds.length > 0 && (
                 <span className="sr-only">({wishlistIds.length} saved)</span>
               )}
@@ -928,28 +979,20 @@ export default function App() {
               type="button"
               onClick={() => setBagOpen(true)}
               aria-label="Open cart drawer"
-              className="bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] h-10 px-3.5 sm:px-4 text-xs font-semibold tracking-[0.06em] uppercase inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+              className="bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] h-10 px-3.5 sm:px-4 text-[11px] font-semibold tracking-[0.08em] uppercase inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
             >
               <span>{lang === 'bn' ? 'ব্যাগ' : 'Cart'}</span>
               <span className="border-l border-[#F4F3EE]/35 pl-2 tabular-nums">{bagCount}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={drawerOpen}
-              aria-controls="sc-right-navigation-drawer"
-              className="w-10 h-10 flex items-center justify-center text-[#F4F3EE] border border-[#F4F3EE]/15 bg-[#18181B] hover:border-[#C1155B] transition-colors shrink-0"
-            >
-              <Menu className="w-5 h-5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content Area — Renders Strictly Active Page Only */}
-      <main className="flex-1">
+      {/* Main Content Area — Renders Strictly Active Page Only; Locked While Menu is Open */}
+      <main
+        aria-hidden={drawerOpen}
+        className={`flex-1 ${drawerOpen ? 'pointer-events-none select-none' : ''}`}
+      >
         {showMaintenanceGate ? (
           <section className="max-w-xl mx-auto px-6 py-24 text-center space-y-6">
             <div className="w-16 h-16 mx-auto bg-[#18181B] border border-[#F4F3EE]/15 flex items-center justify-center">
@@ -976,87 +1019,110 @@ export default function App() {
           <>
             {route.view === 'home' && (
               <>
-                {/* 1. Editorial Noir Hero */}
-                <section className="relative border-b border-[#F4F3EE]/12 overflow-hidden">
+                {/* 1. Luxury Editorial Noir Hero */}
+                <section className="relative sc-luxury-surface border-b border-[#F4F3EE]/10 overflow-hidden">
                   {storeSettings.themeBackgroundImageUrl && (
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-cover bg-center opacity-20 pointer-events-none"
+                      className="absolute inset-0 bg-cover bg-center opacity-15 pointer-events-none"
                       style={{ backgroundImage: `url(${storeSettings.themeBackgroundImageUrl})` }}
                     />
                   )}
-                  <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                    <div className="lg:col-span-6 space-y-6">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6BB0A1]">
-                        {storeSettings.heroKicker}
-                      </p>
-                      <h1 className="font-serif text-4xl sm:text-5xl lg:text-[56px] font-medium leading-[1.08] tracking-[-0.015em] text-[#F4F3EE]">
+                  <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-12 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+                    <div className="lg:col-span-6 space-y-7">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-px bg-[#6BB0A1]" aria-hidden="true" />
+                        <p className="text-[11px] font-medium tracking-[0.18em] text-[#6BB0A1]">
+                          {storeSettings.heroKicker}
+                        </p>
+                      </div>
+                      <h1 className="font-serif text-4xl sm:text-5xl lg:text-[60px] font-medium leading-[1.06] tracking-[-0.02em] text-[#F4F3EE]">
                         {storeSettings.heroHeadline}
                       </h1>
-                      <p className="text-base text-[#B3B4AE] max-w-xl leading-relaxed">
+                      <p className="text-sm sm:text-base text-[#B3B4AE] max-w-lg leading-[1.75]">
                         {storeSettings.heroSubcopy}
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                      <div className="flex flex-wrap items-center gap-3.5 pt-2">
                         <a
                           href="/collections/women"
                           onClick={(e) => handleLinkClick(e, '/collections/women')}
-                          className="bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.08em] transition-colors whitespace-nowrap"
+                          className="bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-8 py-3.5 text-xs font-semibold tracking-[0.08em] transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
                         >
                           {storeSettings.heroPrimaryCta}
                         </a>
                         <a
                           href="/collections/men"
                           onClick={(e) => handleLinkClick(e, '/collections/men')}
-                          className="border border-[#F4F3EE]/25 hover:border-[#6BB0A1] text-[#F4F3EE] bg-[#18181B] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.08em] transition-colors whitespace-nowrap"
+                          className="border border-[#F4F3EE]/25 hover:border-[#6BB0A1] text-[#F4F3EE] bg-[#141417]/70 backdrop-blur-sm px-8 py-3.5 text-xs font-semibold tracking-[0.08em] transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
                         >
                           {storeSettings.heroSecondaryCta}
                         </a>
                         <a
                           href="/contact"
                           onClick={(e) => handleLinkClick(e, '/contact')}
-                          className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.04em] text-[#6BB0A1] px-2 py-3 border-b border-[#6BB0A1] whitespace-nowrap"
+                          className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-[#6BB0A1] hover:text-[#F4F3EE] px-2 py-3 border-b border-[#6BB0A1]/70 transition-colors whitespace-nowrap"
                         >
                           <span>{storeSettings.contactLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </a>
+                      </div>
+
+                      <div className="pt-6 border-t border-[#F4F3EE]/10 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-[#B3B4AE] tracking-[0.02em]">
+                        <span>{displayOwnerLabel}: {displayOwnerName}</span>
+                        <span aria-hidden="true" className="text-[#F4F3EE]/25">·</span>
+                        <span>{displayLocation}</span>
+                        <span aria-hidden="true" className="text-[#F4F3EE]/25">·</span>
+                        <span>
+                          {lang === 'bn' ? 'ক্যাশ অন ডেলিভারি সুবিধা' : 'Cash on Delivery Nationwide'}
+                        </span>
                       </div>
                     </div>
 
                     <div className="lg:col-span-6">
-                      <figure className="relative bg-[#18181B] border border-[#F4F3EE]/12 aspect-[3/4] max-h-[660px] w-full overflow-hidden">
-                        <img
-                          src={storeSettings.heroImageUrl || INITIAL_PRODUCTS[0].image}
-                          alt={storeSettings.siteName}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                        <figcaption className="absolute bottom-0 inset-x-0 bg-[#111111]/85 border-t border-[#F4F3EE]/12 text-[#F4F3EE] px-4 py-2.5 text-[11px] flex items-center justify-between gap-2">
-                          <span>
-                            {storeSettings.siteName} · {storeSettings.businessLocation}
-                          </span>
-                          <span className="text-[#6BB0A1] tabular-nums">
-                            {currency}350 – {currency}950
-                          </span>
-                        </figcaption>
-                      </figure>
+                      <div className="relative p-2.5 sm:p-3 border border-[#F4F3EE]/12 bg-[#141417]/60">
+                        <figure className="relative bg-[#141417] aspect-[3/4] max-h-[640px] w-full overflow-hidden">
+                          <img
+                            src={storeSettings.heroImageUrl || INITIAL_PRODUCTS[0].image}
+                            alt={storeSettings.siteName}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.02]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-[#0C0C0E]/85 via-transparent to-transparent pointer-events-none"
+                          />
+                          <figcaption className="absolute bottom-0 inset-x-0 px-5 py-4 text-[#F4F3EE] flex items-end justify-between gap-3">
+                            <div>
+                              <p className="text-[10px] uppercase tracking-[0.2em] text-[#6BB0A1]">
+                                {storeSettings.siteName}
+                              </p>
+                              <p className="text-xs text-[#F4F3EE]/85 mt-0.5">{displayLocation}</p>
+                            </div>
+                            <span className="text-xs font-medium text-[#F4F3EE] tabular-nums tracking-[0.04em]">
+                              {currency}350 – {currency}950
+                            </span>
+                          </figcaption>
+                        </figure>
+                      </div>
                     </div>
                   </div>
                 </section>
 
-                {/* 2. Shop by Collection */}
-                <section className="max-w-[1320px] mx-auto px-4 sm:px-8 py-14">
-                  <div className="flex items-end justify-between gap-4 pb-4 mb-8 border-b border-[#F4F3EE]/12">
+                {/* 2. Shop by Collection — Frameless Editorial Lookbook */}
+                <section className="max-w-[1320px] mx-auto px-4 sm:px-8 py-16 sm:py-20">
+                  <div className="flex items-end justify-between gap-4 pb-5 mb-10 border-b border-[#F4F3EE]/10">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6BB0A1] mb-2">
+                      <p className="text-[11px] font-medium tracking-[0.16em] text-[#6BB0A1] mb-2">
                         {t.sections.curatedDepartments}
                       </p>
-                      <h2 className="font-serif text-3xl sm:text-4xl text-[#F4F3EE]">
+                      <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.1] text-[#F4F3EE]">
                         {t.sections.shopByCollection}
                       </h2>
                     </div>
                     <a
                       href="/shop"
                       onClick={(e) => handleLinkClick(e, '/shop')}
-                      className="text-xs font-semibold uppercase tracking-[0.06em] text-[#6BB0A1] border-b border-[#6BB0A1] pb-0.5 whitespace-nowrap"
+                      className="text-xs font-medium tracking-[0.06em] text-[#6BB0A1] hover:text-[#F4F3EE] border-b border-[#6BB0A1]/70 pb-1 whitespace-nowrap transition-colors"
                     >
                       {t.actions.viewAll}
                     </a>
@@ -1113,53 +1179,61 @@ export default function App() {
                         key={col.path}
                         href={col.path}
                         onClick={(e) => handleLinkClick(e, col.path)}
-                        className="group text-left block bg-[#18181B] border border-[#F4F3EE]/12 hover:border-[#C1155B] transition-colors p-3"
+                        className="group relative block aspect-[3/4] bg-[#141417] overflow-hidden sc-card-lift"
                       >
-                        <div className="aspect-[3/4] bg-[#202024] overflow-hidden mb-3">
-                          <img
-                            src={col.img}
-                            alt={col.title}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                          />
+                        <img
+                          src={col.img}
+                          alt={col.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500 ease-out"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-[#0C0C0E]/90 via-[#0C0C0E]/20 to-transparent"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                          <h3 className="font-serif text-xl sm:text-2xl text-[#F4F3EE] group-hover:text-[#6BB0A1] transition-colors">
+                            {col.title}
+                          </h3>
+                          <p className="text-[11px] sm:text-xs text-[#F4F3EE]/75 mt-1 leading-snug">
+                            {col.sub}
+                          </p>
                         </div>
-                        <h3 className="font-serif text-xl text-[#F4F3EE]">{col.title}</h3>
-                        <p className="text-xs text-[#B3B4AE] mt-0.5">{col.sub}</p>
                       </a>
                     ))}
                   </div>
                 </section>
 
-                {/* 3. Main Catalog Preview on Home (tracks customer clicks straight to Admin Panel) */}
-                <section className="max-w-[1320px] mx-auto px-4 sm:px-8 pb-16">
-                  <div className="flex items-end justify-between gap-4 pb-4 mb-8 border-b border-[#F4F3EE]/12">
+                {/* 3. Main Catalog Preview on Home (Gallery-Grade Frameless Cards) */}
+                <section className="max-w-[1320px] mx-auto px-4 sm:px-8 pb-20">
+                  <div className="flex items-end justify-between gap-4 pb-5 mb-10 border-b border-[#F4F3EE]/10">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C1155B] mb-2">
+                      <p className="text-[11px] font-medium tracking-[0.16em] text-[#C1155B] mb-2">
                         {storeSettings.siteName} · {products.length}{' '}
-                        {lang === 'bn' ? 'টি আসল কালেকশন' : 'Catalog Items'}
+                        {lang === 'bn' ? 'টি বাছাইকৃত কালেকশন' : 'Curated Pieces'}
                       </p>
-                      <h2 className="font-serif text-3xl sm:text-4xl text-[#F4F3EE]">
+                      <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.1] text-[#F4F3EE]">
                         {lang === 'bn' ? 'আমাদের মূল কালেকশন' : 'Featured Collection'}
                       </h2>
                     </div>
                     <a
                       href="/shop"
                       onClick={(e) => handleLinkClick(e, '/shop')}
-                      className="text-xs font-semibold uppercase tracking-[0.06em] border-b border-[#F4F3EE] pb-0.5 whitespace-nowrap"
+                      className="text-xs font-medium tracking-[0.06em] text-[#F4F3EE]/85 hover:text-[#6BB0A1] border-b border-[#F4F3EE]/40 pb-1 whitespace-nowrap transition-colors"
                     >
                       {t.actions.exploreShop}
                     </a>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
                     {homeFeaturedProducts.map((item) => {
                       const inWishlist = wishlistIds.includes(item.id);
                       return (
                         <article
                           key={item.id}
-                          className="group bg-[#18181B] border border-[#F4F3EE]/12 hover:border-[#C1155B] p-3 flex flex-col transition-colors"
+                          className="group flex flex-col sc-card-lift"
                         >
-                          <div className="relative aspect-[3/4] bg-[#202024] overflow-hidden mb-3">
+                          <div className="relative aspect-[3/4] bg-[#141417] overflow-hidden mb-4">
                             <button
                               type="button"
                               onClick={() => openProduct(item)}
@@ -1169,14 +1243,14 @@ export default function App() {
                                 src={item.image}
                                 alt={item.imageAlt}
                                 referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
                               />
                             </button>
-                            <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
                               <button
                                 type="button"
                                 onClick={() => handleQuickView(item)}
-                                className="bg-[#111111]/95 text-[#F4F3EE] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 border border-[#F4F3EE]/20"
+                                className="bg-[#0B0B0D]/85 backdrop-blur-md text-[#F4F3EE] px-3.5 py-2 text-[11px] font-medium tracking-[0.04em] inline-flex items-center gap-1.5 border border-[#F4F3EE]/15 hover:border-[#6BB0A1] transition-colors"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>{t.actions.quickView}</span>
@@ -1185,7 +1259,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => toggleWishlist(item.id)}
                                 aria-label={inWishlist ? 'Remove from wishlist' : 'Save to wishlist'}
-                                className="w-8 h-8 bg-[#111111]/95 flex items-center justify-center border border-[#F4F3EE]/20 text-[#F4F3EE]"
+                                className="w-9 h-9 bg-[#0B0B0D]/85 backdrop-blur-md flex items-center justify-center border border-[#F4F3EE]/15 hover:border-[#C1155B] text-[#F4F3EE] transition-colors"
                               >
                                 <Heart
                                   className={`w-4 h-4 ${inWishlist ? 'fill-[#C1155B] text-[#C1155B]' : ''}`}
@@ -1194,19 +1268,19 @@ export default function App() {
                             </div>
                           </div>
 
-                          <p className="text-[11px] uppercase tracking-[0.06em] text-[#6BB0A1] mb-1 truncate">
+                          <p className="text-[11px] tracking-[0.08em] text-[#6BB0A1] mb-1 truncate">
                             {item.categoryLabel}
                           </p>
                           <button
                             type="button"
                             onClick={() => openProduct(item)}
-                            className="text-left font-serif text-lg text-[#F4F3EE] hover:text-[#6BB0A1] mb-2 line-clamp-2"
+                            className="text-left font-serif text-xl text-[#F4F3EE] hover:text-[#6BB0A1] mb-3 line-clamp-2 transition-colors leading-snug"
                           >
                             {getDisplayProductName(item)}
                           </button>
 
-                          <div className="mt-auto flex items-center justify-between pt-2 border-t border-[#F4F3EE]/10">
-                            <div className="text-sm font-semibold tabular-nums">
+                          <div className="mt-auto flex items-center justify-between pt-3 border-t border-[#F4F3EE]/10 group-hover:border-[#C1155B]/50 transition-colors">
+                            <div className="text-[15px] font-medium tabular-nums text-[#F4F3EE]">
                               {item.salePrice ? (
                                 <span className="flex items-center gap-2">
                                   <span className="text-[#C1155B]">
@@ -1235,7 +1309,7 @@ export default function App() {
                                   1
                                 )
                               }
-                              className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6BB0A1] hover:text-[#F4F3EE] border-b border-[#6BB0A1] pb-0.5 whitespace-nowrap"
+                              className="text-[11px] font-semibold tracking-[0.06em] text-[#6BB0A1] hover:text-[#F4F3EE] border-b border-[#6BB0A1]/70 pb-0.5 whitespace-nowrap transition-colors"
                             >
                               {t.actions.addToCart}
                             </button>
@@ -1322,16 +1396,18 @@ export default function App() {
                 )}
 
                 {/* 4. About / Story Section */}
-                <section className="bg-[#18181B] border-y border-[#F4F3EE]/12">
-                  <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-                    <figure className="lg:col-span-6 relative aspect-[4/3] bg-[#202024] border border-[#F4F3EE]/12 overflow-hidden">
-                      <img
-                        src={storeSettings.storyImageUrl || INITIAL_PRODUCTS[1].image}
-                        alt={storeSettings.siteName}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    </figure>
+                <section className="bg-[#111114] border-y border-[#F4F3EE]/10">
+                  <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+                    <div className="lg:col-span-6 p-2.5 sm:p-3 border border-[#F4F3EE]/10 bg-[#141417]/60">
+                      <figure className="relative aspect-[4/3] bg-[#1C1C21] overflow-hidden">
+                        <img
+                          src={storeSettings.storyImageUrl || INITIAL_PRODUCTS[1].image}
+                          alt={storeSettings.siteName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </figure>
+                    </div>
                     <div className="lg:col-span-6 space-y-5">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6BB0A1]">
                         {storeSettings.storyKicker}
@@ -1402,6 +1478,9 @@ export default function App() {
                     </form>
                   </div>
                 </section>
+
+                {/* 6. Highlighted Official Social Media Channels */}
+                <SocialShowcase lang={lang} siteName={storeSettings.siteName} />
               </>
             )}
 
@@ -1759,6 +1838,12 @@ export default function App() {
                         </div>
                       )}
                     </dl>
+                    <div className="border-t border-[#F4F3EE]/10 pt-5 space-y-2.5">
+                      <p className="text-[11px] font-semibold tracking-[0.12em] text-[#6BB0A1]">
+                        {lang === 'bn' ? 'অফিশিয়াল সোশ্যাল মিডিয়া' : 'Official Social Media'}
+                      </p>
+                      <SocialIconRow lang={lang} />
+                    </div>
                   </div>
 
                   <form
@@ -2736,27 +2821,44 @@ export default function App() {
                   </AdminAuthGate>
                 )}
 
-                {route.view === 'deliverables' && <ThemePackageStudio />}
+                {route.view === 'deliverables' && (
+                  <AdminAuthGate
+                    lang={lang}
+                    siteName={storeSettings.siteName}
+                    ownerName={storeSettings.ownerName}
+                    logoMode={storeSettings.logoMode}
+                    customLogoUrl={storeSettings.customLogoUrl}
+                    onNavigate={navigate}
+                  >
+                    {() => <ThemePackageStudio />}
+                  </AdminAuthGate>
+                )}
               </Suspense>
             )}
           </>
         )}
       </main>
 
-      {/* Footer with Dynamic Real Identity, Official Logo & Admin-Controlled Copy */}
-      <footer className="bg-[#0B0B0D] border-t border-[#F4F3EE]/12 text-[#F4F3EE] pt-16 pb-8">
+      {/* Footer — Luxury Obsidian Identity (No Public ZIP / Theme Downloads) */}
+      <footer
+        aria-hidden={drawerOpen}
+        className={`bg-[#08080A] border-t border-[#F4F3EE]/10 text-[#F4F3EE] pt-16 pb-10 ${
+          drawerOpen ? 'pointer-events-none select-none' : ''
+        }`}
+      >
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[#F4F3EE]/12">
-            <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[#F4F3EE]/10">
+            <div className="space-y-3.5">
               <BrandLogo
                 mode={storeSettings.logoMode}
                 customLogoUrl={storeSettings.customLogoUrl}
                 siteName={storeSettings.siteName}
                 variant="footer"
               />
-              <p className="text-xs text-[#B3B4AE] leading-relaxed">{storeSettings.footerBio}</p>
-              <p className="text-xs text-[#6BB0A1]">{storeSettings.businessLocation}</p>
-              <p className="text-[11px] text-[#B3B4AE]">{storeSettings.footerDeliveryNote}</p>
+              <p className="text-xs text-[#B3B4AE] leading-relaxed max-w-xs">
+                {storeSettings.footerBio}
+              </p>
+              <p className="text-[11px] text-[#B3B4AE]/90">{storeSettings.footerDeliveryNote}</p>
               {storeSettings.contactEmail.trim() !== '' && (
                 <p className="text-xs text-[#F4F3EE]/80">{storeSettings.contactEmail}</p>
               )}
@@ -2766,10 +2868,16 @@ export default function App() {
               {storeSettings.supportHours.trim() !== '' && (
                 <p className="text-xs text-[#B3B4AE]">{storeSettings.supportHours}</p>
               )}
+              <div className="pt-2 space-y-2">
+                <p className="text-[11px] font-semibold tracking-[0.12em] text-[#6BB0A1]">
+                  {lang === 'bn' ? 'আমাদের ফলো করুন' : 'Follow Us'}
+                </p>
+                <SocialIconRow lang={lang} compact />
+              </div>
             </div>
 
             <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6BB0A1] mb-4">
+              <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6BB0A1] mb-4">
                 {lang === 'bn' ? 'কালেকশনসমূহ' : 'Collections'}
               </h3>
               <ul className="space-y-2.5 text-xs text-[#B3B4AE]">
@@ -2777,7 +2885,7 @@ export default function App() {
                   <a
                     href="/shop"
                     onClick={(e) => handleLinkClick(e, '/shop')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.shop}
                   </a>
@@ -2786,7 +2894,7 @@ export default function App() {
                   <a
                     href="/collections/women"
                     onClick={(e) => handleLinkClick(e, '/collections/women')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.women}
                   </a>
@@ -2795,7 +2903,7 @@ export default function App() {
                   <a
                     href="/collections/men"
                     onClick={(e) => handleLinkClick(e, '/collections/men')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.men}
                   </a>
@@ -2804,7 +2912,7 @@ export default function App() {
                   <a
                     href="/new-arrivals"
                     onClick={(e) => handleLinkClick(e, '/new-arrivals')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.newArrivals}
                   </a>
@@ -2813,7 +2921,7 @@ export default function App() {
                   <a
                     href="/special-offers"
                     onClick={(e) => handleLinkClick(e, '/special-offers')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.specialOffers}
                   </a>
@@ -2822,15 +2930,15 @@ export default function App() {
             </div>
 
             <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6BB0A1] mb-4">
-                {lang === 'bn' ? 'কাস্টমার সেবা' : 'House & Client Care'}
+              <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6BB0A1] mb-4">
+                {lang === 'bn' ? 'কাস্টমার সেবা' : 'Client Care'}
               </h3>
               <ul className="space-y-2.5 text-xs text-[#B3B4AE]">
                 <li>
                   <a
                     href="/about"
                     onClick={(e) => handleLinkClick(e, '/about')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.about}
                   </a>
@@ -2839,7 +2947,7 @@ export default function App() {
                   <a
                     href="/contact"
                     onClick={(e) => handleLinkClick(e, '/contact')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {storeSettings.contactLabel}
                   </a>
@@ -2848,7 +2956,7 @@ export default function App() {
                   <a
                     href="/my-account"
                     onClick={(e) => handleLinkClick(e, '/my-account')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.myAccount}
                   </a>
@@ -2857,7 +2965,7 @@ export default function App() {
                   <a
                     href="/wishlist"
                     onClick={(e) => handleLinkClick(e, '/wishlist')}
-                    className="hover:text-[#F4F3EE]"
+                    className="hover:text-[#F4F3EE] transition-colors"
                   >
                     {t.nav.wishlist}
                   </a>
@@ -2865,64 +2973,45 @@ export default function App() {
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6BB0A1] mb-4">
-                {lang === 'bn' ? 'অ্যাডমিন ও প্যাকেজ' : 'Admin & Packages'}
+            <div className="space-y-3">
+              <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6BB0A1]">
+                {lang === 'bn' ? 'ওনার ও ঠিকানা' : 'Owner & Location'}
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#B3B4AE]">
-                <li>
-                  <a
-                    href="/owner-portal"
-                    onClick={(e) => handleLinkClick(e, '/owner-portal')}
-                    className="text-[#C1155B] font-medium hover:text-[#F4F3EE]"
-                  >
-                    {t.nav.ownerPortal}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/deliverables"
-                    onClick={(e) => handleLinkClick(e, '/deliverables')}
-                    className="hover:text-[#F4F3EE]"
-                  >
-                    {t.nav.deliverables}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/downloads/samias-closet.zip"
-                    download="samias-closet.zip"
-                    className="hover:text-[#F4F3EE]"
-                  >
-                    Download samias-closet.zip
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/downloads/samias-closet-core.zip"
-                    download="samias-closet-core.zip"
-                    className="hover:text-[#F4F3EE]"
-                  >
-                    Download samias-closet-core.zip
-                  </a>
-                </li>
-              </ul>
+              <div className="space-y-1.5 text-xs text-[#B3B4AE]">
+                <p className="text-[#F4F3EE] font-medium">
+                  {displayOwnerLabel}: {displayOwnerName}
+                </p>
+                <p className="flex items-start gap-1.5 leading-relaxed">
+                  <MapPin className="w-3.5 h-3.5 text-[#6BB0A1] shrink-0 mt-0.5" />
+                  <span>{displayLocation}</span>
+                </p>
+              </div>
+              <div className="pt-2">
+                <a
+                  href="/owner-portal"
+                  onClick={(e) => handleLinkClick(e, '/owner-portal')}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#C1155B] font-medium hover:text-[#F4F3EE] border-b border-[#C1155B]/50 pb-0.5 transition-colors"
+                >
+                  <span>{lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}</span>
+                </a>
+              </div>
             </div>
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-[#B3B4AE]">
             <p>
-              {t.sections.ownerLabel}: {storeSettings.ownerName} · {storeSettings.businessLocation}
+              {displayOwnerLabel}: <span className="text-[#F4F3EE]">{displayOwnerName}</span> ·{' '}
+              {displayLocation}
             </p>
             <p>{storeSettings.copyrightText}</p>
           </div>
         </div>
       </footer>
 
-      {/* Right-Side Slide-In Vertical Navigation Drawer */}
+      {/* Left-Side Slide-In Vertical Navigation Drawer — Locks Home Screen Until Closed */}
       <div
-        id="sc-right-navigation-drawer"
-        className={`fixed inset-0 z-50 flex justify-end transition-opacity duration-200 ${
+        id="sc-left-navigation-drawer"
+        className={`fixed inset-0 z-50 flex justify-start transition-opacity duration-200 ${
           drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         role="dialog"
@@ -2930,21 +3019,25 @@ export default function App() {
         aria-hidden={!drawerOpen}
         aria-label="Site Navigation"
       >
-        <div className="fixed inset-0 bg-black/70" onClick={() => setDrawerOpen(false)} />
+        {/* Solid-blocking backdrop: clicking/swiping does NOT interact with home screen or auto-close menu */}
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-md touch-none select-none"
+          aria-hidden="true"
+        />
         <aside
-          className={`relative z-10 w-80 sm:w-96 max-w-full bg-[#111111] text-[#F4F3EE] border-l border-[#F4F3EE]/12 h-full flex flex-col transform transition-transform duration-200 ease-out ${
-            drawerOpen ? 'translate-x-0' : 'translate-x-full'
+          className={`relative z-10 w-80 sm:w-96 max-w-[88vw] bg-[#0C0C0E]/98 backdrop-blur-2xl text-[#F4F3EE] border-r border-[#F4F3EE]/12 h-full flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl ${
+            drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <div className="px-6 py-5 bg-[#18181B] border-b border-[#F4F3EE]/12 flex items-center justify-between gap-2">
-            <div>
+          <div className="px-6 py-5 bg-[#121216] border-b border-[#F4F3EE]/10 flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <BrandLogo
                 mode={storeSettings.logoMode}
                 customLogoUrl={storeSettings.customLogoUrl}
                 siteName={storeSettings.siteName}
                 variant="drawer"
               />
-              <span className="text-[11px] text-[#B3B4AE] block mt-1">
+              <span className="text-[11px] text-[#B3B4AE] block mt-1.5 truncate">
                 {storeSettings.siteTagline}
               </span>
             </div>
@@ -2952,30 +3045,39 @@ export default function App() {
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation menu"
-              className="w-10 h-10 flex items-center justify-center text-[#F4F3EE] hover:bg-[#202024] transition-colors shrink-0"
+              className="w-10 h-10 flex items-center justify-center bg-[#1C1C21] border border-[#F4F3EE]/20 hover:border-[#C1155B] hover:bg-[#C1155B] text-[#F4F3EE] transition-colors shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           <nav
-            className="flex-1 overflow-y-auto px-4 py-4 space-y-1"
+            className="flex-1 overflow-y-auto px-4 py-5 space-y-1"
             aria-label="Primary Drawer Navigation"
           >
-            {primaryDrawerLinks.map((item) => {
+            {primaryDrawerLinks.map((item, idx) => {
               const isActive = normalizePath(item.path) === currentPath;
               return (
                 <a
                   key={item.path}
                   href={item.path}
                   onClick={(e) => handleLinkClick(e, item.path)}
-                  className={`flex items-center justify-between px-4 py-2.5 font-serif text-lg transition-colors ${
+                  className={`group flex items-center justify-between px-4 py-3 font-serif text-lg transition-all duration-200 ${
                     isActive
                       ? 'bg-[#C1155B] text-[#F4F3EE]'
-                      : 'text-[#F4F3EE] hover:bg-[#18181B]'
+                      : 'text-[#F4F3EE]/90 hover:bg-[#18181D] hover:text-[#6BB0A1] hover:translate-x-1'
                   }`}
                 >
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`font-sans text-[10px] tabular-nums ${
+                        isActive ? 'text-[#F4F3EE]/80' : 'text-[#B3B4AE]/60 group-hover:text-[#6BB0A1]'
+                      }`}
+                    >
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
                   {item.path === '/cart' && bagCount > 0 && (
                     <span className="text-xs font-sans tabular-nums text-[#F4F3EE]">
                       {bagCount}
@@ -2991,26 +3093,35 @@ export default function App() {
             })}
           </nav>
 
-          <div className="px-6 py-4 bg-[#18181B] border-t border-[#F4F3EE]/12 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
+          <div className="px-6 py-5 bg-[#121216] border-t border-[#F4F3EE]/10 space-y-3">
+            <div className="space-y-2">
+              <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6BB0A1]">
+                {lang === 'bn' ? 'সোশ্যাল মিডিয়া' : 'Social Media'}
+              </p>
+              <SocialIconRow lang={lang} compact />
+            </div>
+            <div className="space-y-1 text-xs pt-2 border-t border-[#F4F3EE]/10">
+              <p className="text-[#F4F3EE] font-medium">
+                {displayOwnerLabel}: {displayOwnerName}
+              </p>
+              <p className="text-[11px] text-[#B3B4AE] leading-snug">{displayLocation}</p>
+            </div>
+            <div className="pt-2 border-t border-[#F4F3EE]/10 flex items-center justify-between gap-2">
               <a
                 href="/owner-portal"
                 onClick={(e) => handleLinkClick(e, '/owner-portal')}
-                className="text-[#C1155B] font-semibold hover:underline"
+                className="text-xs text-[#C1155B] font-semibold hover:text-[#F4F3EE] transition-colors"
               >
-                {t.nav.ownerPortal}
+                {lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}
               </a>
-              <a
-                href="/deliverables"
-                onClick={(e) => handleLinkClick(e, '/deliverables')}
-                className="text-[#6BB0A1] hover:underline"
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="text-[11px] text-[#B3B4AE] hover:text-[#F4F3EE] border-b border-[#F4F3EE]/25 pb-0.5 transition-colors"
               >
-                {t.nav.deliverables}
-              </a>
+                {lang === 'bn' ? 'মেনু বন্ধ করুন' : 'Close Menu'}
+              </button>
             </div>
-            <p className="text-[11px] text-[#B3B4AE] leading-snug">
-              {storeSettings.ownerName} · {storeSettings.businessLocation}
-            </p>
           </div>
         </aside>
       </div>

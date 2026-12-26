@@ -3,9 +3,9 @@
 @theme {
   --font-serif: "Cormorant Garamond", "Noto Sans Bengali", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
-  --color-obsidian: #111111;
-  --color-charcoal-surface: #18181B;
-  --color-charcoal-elevated: #202024;
+  --color-obsidian: #0C0C0E;
+  --color-charcoal-surface: #141417;
+  --color-charcoal-elevated: #1C1C21;
   --color-crimson: #C1155B;
   --color-crimson-hover: #D61F69;
   --color-atelier-teal: #50867A;
@@ -17,18 +17,50 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #111111;
+    background-color: #0C0C0E;
     color: #F4F3EE;
     scroll-behavior: smooth;
     color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #0C0C0E;
+    color: #F4F3EE;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: var(--font-serif);
     text-wrap: balance;
   }
+
+  ::selection {
+    background-color: rgba(193, 21, 91, 0.35);
+    color: #F4F3EE;
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.sc-luxury-surface {
+  background:
+    radial-gradient(ellipse 80% 50% at 78% 18%, rgba(193, 21, 91, 0.11), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 15% 85%, rgba(107, 176, 161, 0.08), transparent 62%),
+    #0C0C0E;
+}
+
+.sc-hairline {
+  border-color: rgba(244, 243, 238, 0.1);
+}
+
+.sc-card-lift {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms ease, opacity 240ms ease;
+}
+
+.sc-card-lift:hover {
+  transform: translateY(-2px);
 }
