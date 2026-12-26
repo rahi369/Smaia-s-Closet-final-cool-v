@@ -9,11 +9,13 @@ import {
   Code2,
   Edit3,
   Image as ImageIcon,
+  LogOut,
   MapPin,
   MousePointerClick,
   PackagePlus,
   Palette,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   TrendingUp,
   Upload,
@@ -98,6 +100,8 @@ interface OwnerControlCenterProps {
   coupons: StoreCoupon[];
   onAddCoupon: (coupon: StoreCoupon) => void;
   birthdayProfile: BirthdayProfile | null;
+  adminEmail?: string;
+  onSignOut?: () => void;
 }
 
 function toSafeHexColor(value: string | undefined, fallback: string): string {
@@ -126,6 +130,8 @@ export function OwnerControlCenter({
   coupons,
   onAddCoupon,
   birthdayProfile,
+  adminEmail,
+  onSignOut,
 }: OwnerControlCenterProps) {
   const [section, setSection] = useState<AdminSection>('overview');
   const currency = storeSettings.currencySymbol || '৳';
@@ -589,6 +595,28 @@ export function OwnerControlCenter({
               </button>
             ))}
           </nav>
+          {(adminEmail || onSignOut) && (
+            <div className="mt-6 pt-4 border-t border-[#F4F3EE]/12 space-y-2.5">
+              {adminEmail && (
+                <div className="flex items-center gap-2 text-[11px] text-[#B3B4AE] min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#6BB0A1] shrink-0" />
+                  <span className="truncate" title={adminEmail}>
+                    {adminEmail}
+                  </span>
+                </div>
+              )}
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/16 hover:border-[#C1155B] text-[#F4F3EE] hover:text-[#C1155B] text-xs font-medium transition-colors flex items-center justify-center gap-2"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'অ্যাডমিন লগআউট' : 'Sign Out'}</span>
+                </button>
+              )}
+            </div>
+          )}
         </aside>
 
         {/* Elevated Charcoal Main Workspace */}

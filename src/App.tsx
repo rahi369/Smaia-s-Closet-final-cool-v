@@ -22,6 +22,7 @@ import {
 import { DEFAULT_STORE_SETTINGS, UI_COPY } from './data/translations';
 import { CartDrawer, SearchOverlay } from './components/StorefrontModals';
 import { BrandLogo } from './components/BrandLogo';
+import { AdminAuthGate } from './components/AdminAuthGate';
 
 const ThemePackageStudio = lazy(() =>
   import('./components/ThemePackageStudio').then((m) => ({ default: m.ThemePackageStudio }))
@@ -2682,44 +2683,57 @@ export default function App() {
                 )}
 
                 {route.view === 'owner' && (
-                  <OwnerControlCenter
+                  <AdminAuthGate
                     lang={lang}
-                    products={products}
-                    onAddProduct={handleAddProduct}
-                    onUpdateProduct={handleUpdateProduct}
-                    onDeleteProduct={handleDeleteProduct}
-                    clickStats={clickStats}
-                    clickEvents={clickEvents}
-                    onResetClickStats={() => {
-                      setClickStats([]);
-                      setClickEvents([]);
-                    }}
-                    orders={sessionOrders}
-                    onUpdateOrderStatus={handleUpdateOrderStatus}
-                    supportMessages={supportMessages}
-                    onUpdateSupportStatus={(id, nextStatus) =>
-                      setSupportMessages((prev) =>
-                        prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m))
-                      )
-                    }
-                    storeSettings={storeSettings}
-                    onUpdateStoreSettings={(next) => {
-                      setStoreSettings(next);
-                      setLang(next.defaultLanguage);
-                    }}
-                    onResetStoreSettings={() => {
-                      setStoreSettings(DEFAULT_STORE_SETTINGS);
-                      setLang(DEFAULT_STORE_SETTINGS.defaultLanguage);
-                    }}
-                    coupons={coupons}
-                    onAddCoupon={(c) =>
-                      setCoupons((prev) => [
-                        c,
-                        ...prev.filter((existing) => existing.code !== c.code),
-                      ])
-                    }
-                    birthdayProfile={birthdayProfile}
-                  />
+                    siteName={storeSettings.siteName}
+                    ownerName={storeSettings.ownerName}
+                    logoMode={storeSettings.logoMode}
+                    customLogoUrl={storeSettings.customLogoUrl}
+                    onNavigate={navigate}
+                  >
+                    {({ adminEmail, onSignOut }) => (
+                      <OwnerControlCenter
+                        lang={lang}
+                        adminEmail={adminEmail}
+                        onSignOut={onSignOut}
+                        products={products}
+                        onAddProduct={handleAddProduct}
+                        onUpdateProduct={handleUpdateProduct}
+                        onDeleteProduct={handleDeleteProduct}
+                        clickStats={clickStats}
+                        clickEvents={clickEvents}
+                        onResetClickStats={() => {
+                          setClickStats([]);
+                          setClickEvents([]);
+                        }}
+                        orders={sessionOrders}
+                        onUpdateOrderStatus={handleUpdateOrderStatus}
+                        supportMessages={supportMessages}
+                        onUpdateSupportStatus={(id, nextStatus) =>
+                          setSupportMessages((prev) =>
+                            prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m))
+                          )
+                        }
+                        storeSettings={storeSettings}
+                        onUpdateStoreSettings={(next) => {
+                          setStoreSettings(next);
+                          setLang(next.defaultLanguage);
+                        }}
+                        onResetStoreSettings={() => {
+                          setStoreSettings(DEFAULT_STORE_SETTINGS);
+                          setLang(DEFAULT_STORE_SETTINGS.defaultLanguage);
+                        }}
+                        coupons={coupons}
+                        onAddCoupon={(c) =>
+                          setCoupons((prev) => [
+                            c,
+                            ...prev.filter((existing) => existing.code !== c.code),
+                          ])
+                        }
+                        birthdayProfile={birthdayProfile}
+                      />
+                    )}
+                  </AdminAuthGate>
                 )}
 
                 {route.view === 'deliverables' && <ThemePackageStudio />}

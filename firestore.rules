@@ -1,0 +1,104 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths unless explicitly allowed below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Global Security Primitives ---
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() > 0 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAuthorizedAdminEmail() {
+      return isVerified() &&
+        request.auth.token.email is string &&
+        request.auth.token.email == 'humaunrahi07@gmail.com';
+    }
+
+    function isValidAdminProfile(data) {
+      return data.uid is string &&
+        data.uid.size() > 0 &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid == request.auth.uid &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 254 &&
+        data.email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$') &&
+        data.email == 'humaunrahi07@gmail.com' &&
+        data.email == request.auth.token.email &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 120 &&
+        data.role is string &&
+        data.role == 'owner' &&
+        data.createdAt is timestamp &&
+        data.lastLoginAt is timestamp;
+    }
+
+    // --- Admin Profile Collection ---
+    // Single-document record for the verified SAMIA'S CLOSET store owner.
+    match /admins/{adminId} {
+      // PII-protected single-doc read: only the verified authorized owner matching this UID.
+      allow get: if isSignedIn() &&
+        isValidId(adminId) &&
+        isAuthorizedAdminEmail() &&
+        request.auth.uid == adminId;
+
+      // No collection enumeration allowed.
+      allow list: if false;
+
+      // Initial verified admin login record creation.
+      allow create: if isSignedIn() &&
+        isValidId(adminId) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'lastLoginAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'lastLoginAt']) &&
+        isValidAdminProfile(incoming()) &&
+        incoming().uid == adminId &&
+        incoming().createdAt == request.time &&
+        incoming().lastLoginAt == request.time &&
+        isAuthorizedAdminEmail() &&
+        request.auth.uid == adminId;
+
+      // Subsequent login sync: only displayName and lastLoginAt may change.
+      allow update: if isSignedIn() &&
+        isValidId(adminId) &&
+        isValidAdminProfile(incoming()) &&
+        isAuthorizedAdminEmail() &&
+        request.auth.uid == adminId &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastLoginAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lastLoginAt']);
+
+      // Client-side deletion is forbidden to preserve audit integrity.
+      allow delete: if false;
+    }
+  }
+}
