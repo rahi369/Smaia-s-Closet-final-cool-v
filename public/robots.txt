@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /owner-portal
+Disallow: /deliverables
+Disallow: /my-account
+Disallow: /wishlist
+Disallow: /cart
+Disallow: /checkout
+
+Sitemap: https://saamiascloset.vercel.app/sitemap.xml
