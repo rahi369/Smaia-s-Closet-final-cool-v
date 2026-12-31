@@ -109,6 +109,10 @@ export interface StoreSettings {
   contactEmail: string;
   contactPhone: string;
   supportHours: string;
+  facebookUrl: string;
+  instagramUrl: string;
+  tiktokUrl: string;
+  showSocialShowcase: boolean;
   accentPrimary: string;
   accentSecondary: string;
   themeCanvasBg: string;

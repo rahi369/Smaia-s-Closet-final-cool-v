@@ -16,6 +16,12 @@ export interface SocialPlatform {
   iconBgClass: string;
 }
 
+export interface SocialUrlsOverride {
+  facebookUrl?: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
+}
+
 export const SOCIAL_LINKS: SocialPlatform[] = [
   {
     id: 'facebook',
@@ -61,6 +67,24 @@ export const SOCIAL_LINKS: SocialPlatform[] = [
   },
 ];
 
+function safeExternalUrl(raw: string | undefined, fallback: string): string {
+  const candidate = (raw || '').trim();
+  if (/^https?:\/\//i.test(candidate)) return candidate;
+  return fallback;
+}
+
+function resolveSocialLinks(overrides?: SocialUrlsOverride): SocialPlatform[] {
+  return SOCIAL_LINKS.map((item) => {
+    if (item.id === 'facebook') {
+      return { ...item, url: safeExternalUrl(overrides?.facebookUrl, item.url) };
+    }
+    if (item.id === 'instagram') {
+      return { ...item, url: safeExternalUrl(overrides?.instagramUrl, item.url) };
+    }
+    return { ...item, url: safeExternalUrl(overrides?.tiktokUrl, item.url) };
+  });
+}
+
 function SocialIcon({ id, className }: { id: SocialPlatform['id']; className?: string }) {
   if (id === 'facebook') {
     return (
@@ -88,9 +112,11 @@ function SocialIcon({ id, className }: { id: SocialPlatform['id']; className?: s
 interface SocialShowcaseProps {
   lang: LanguageCode;
   siteName: string;
+  socialUrls?: SocialUrlsOverride;
 }
 
-export function SocialShowcase({ lang, siteName }: SocialShowcaseProps) {
+export function SocialShowcase({ lang, siteName, socialUrls }: SocialShowcaseProps) {
+  const links = resolveSocialLinks(socialUrls);
   return (
     <section className="bg-[#101014] border-y border-[#F4F3EE]/10">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-16 sm:py-20 space-y-10">
@@ -102,7 +128,7 @@ export function SocialShowcase({ lang, siteName }: SocialShowcaseProps) {
                 {lang === 'bn' ? 'অফিশিয়াল সোশ্যাল মিডিয়া' : 'Official Social Channels'}
               </p>
             </div>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.1] text-[#F4F3EE]">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] text-[#F4F3EE]">
               {lang === 'bn'
                 ? 'আমাদের সাথে যুক্ত থাকুন'
                 : `Connect with ${siteName}`}
@@ -116,7 +142,7 @@ export function SocialShowcase({ lang, siteName }: SocialShowcaseProps) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {SOCIAL_LINKS.map((item) => (
+          {links.map((item) => (
             <a
               key={item.id}
               href={item.url}
@@ -166,12 +192,14 @@ export function SocialShowcase({ lang, siteName }: SocialShowcaseProps) {
 interface SocialIconRowProps {
   lang: LanguageCode;
   compact?: boolean;
+  socialUrls?: SocialUrlsOverride;
 }
 
-export function SocialIconRow({ lang, compact = false }: SocialIconRowProps) {
+export function SocialIconRow({ lang, compact = false, socialUrls }: SocialIconRowProps) {
+  const links = resolveSocialLinks(socialUrls);
   return (
     <div className={`flex flex-wrap items-center ${compact ? 'gap-2' : 'gap-2.5'}`}>
-      {SOCIAL_LINKS.map((item) => (
+      {links.map((item) => (
         <a
           key={item.id}
           href={item.url}

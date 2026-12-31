@@ -50,7 +50,7 @@
       "schema": {
         "$ref": "#/entities/AdminProfile"
       },
-      "description": "Single-document store for the verified SAMIA'S CLOSET owner profile (humaunrahi07@gmail.com). Public access and collection listing are denied."
+      "description": "Single-document store for verified SAMIA'S CLOSET administrators (humaunrahi07@gmail.com, seo.expert.samiaa@gmail.com). Public access and collection listing are denied."
     }
   }
 }

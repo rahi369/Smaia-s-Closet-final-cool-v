@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 
-1. **Owner-Only Access**: Only an authenticated Google user with `request.auth.token.email == 'humaunrahi07@gmail.com'` and `request.auth.token.email_verified == true` may read, create, or update their own `/admins/{adminId}` document.
+1. **Owner-Only Access**: Only an authenticated Google user with `request.auth.token.email` matching `'humaunrahi07@gmail.com'` or `'seo.expert.samiaa@gmail.com'` and `request.auth.token.email_verified == true` may read, create, or update their own `/admins/{adminId}` document.
 2. **Self-Document Binding**: `adminId` must match `^[a-zA-Z0-9_\-]+$`, `len <= 128`, `request.auth.uid == adminId`, and `incoming().uid == adminId`.
 3. **No Collection Listing or Deletion**: `allow list` and `allow delete` on `/admins/{adminId}` are unconditionally denied (`false`).
 4. **Strict Schema & No Shadow Fields**: Only `uid`, `email`, `displayName`, `role`, `createdAt`, `lastLoginAt` are allowed on create (`hasAll` + `hasOnly`). Updates may only touch `displayName` and `lastLoginAt`.

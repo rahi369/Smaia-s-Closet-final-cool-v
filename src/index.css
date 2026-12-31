@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Cormorant Garamond", "Noto Sans Bengali", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Cormorant Garamond", "Hind Siliguri", "Noto Sans Bengali", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
   --color-obsidian: #0C0C0E;
-  --color-charcoal-surface: #141417;
-  --color-charcoal-elevated: #1C1C21;
+  --color-charcoal-surface: #141418;
+  --color-charcoal-elevated: #1C1C22;
   --color-crimson: #C1155B;
   --color-crimson-hover: #D61F69;
   --color-atelier-teal: #50867A;
@@ -23,22 +23,57 @@
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     background-color: #0C0C0E;
     color: #F4F3EE;
     overflow-x: hidden;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: var(--font-serif);
     text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  /* Refined line-height for crisp Bengali rendering across headings & body */
+  html[lang="bn"] h1,
+  html[lang="bn"] h2,
+  html[lang="bn"] h3 {
+    font-family: "Hind Siliguri", "Cormorant Garamond", "Noto Sans Bengali", serif;
+    letter-spacing: 0;
+    line-height: 1.24;
+  }
+
+  html[lang="bn"] body {
+    font-family: "Hind Siliguri", "Plus Jakarta Sans", "Noto Sans Bengali", sans-serif;
+    line-height: 1.65;
   }
 
   ::selection {
-    background-color: rgba(193, 21, 91, 0.35);
+    background-color: rgba(193, 21, 91, 0.38);
     color: #F4F3EE;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0C0C0E;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(244, 243, 238, 0.16);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(107, 176, 161, 0.45);
   }
 }
 
@@ -48,8 +83,8 @@
 
 .sc-luxury-surface {
   background:
-    radial-gradient(ellipse 80% 50% at 78% 18%, rgba(193, 21, 91, 0.11), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 15% 85%, rgba(107, 176, 161, 0.08), transparent 62%),
+    radial-gradient(ellipse 80% 50% at 78% 18%, rgba(193, 21, 91, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 15% 85%, rgba(107, 176, 161, 0.09), transparent 62%),
     #0C0C0E;
 }
 

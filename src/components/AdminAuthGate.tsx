@@ -10,17 +10,17 @@ import {
   AlertTriangle,
   ArrowLeft,
   Loader2,
+  Lock,
   LogOut,
-  ShieldCheck,
   ShieldX,
 } from 'lucide-react';
 import {
-  ADMIN_EMAIL,
   OperationType,
   auth,
   db,
   googleProvider,
   handleFirestoreError,
+  isAuthorizedAdminEmail,
 } from '../firebase';
 import { LanguageCode, LogoMode } from '../types/storeTypes';
 import { BrandLogo } from './BrandLogo';
@@ -35,6 +35,29 @@ interface AdminAuthGateProps {
   children: (ctx: { adminEmail: string; onSignOut: () => Promise<void> }) => ReactNode;
 }
 
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z"
+      />
+    </svg>
+  );
+}
+
 function getFriendlyAuthError(err: unknown, lang: LanguageCode): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
@@ -43,7 +66,7 @@ function getFriendlyAuthError(err: unknown, lang: LanguageCode): string {
 
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return lang === 'bn'
-      ? 'Google লগইন উইন্ডো বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।'
+      ? 'Google সাইন-ইন উইন্ডো বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।'
       : 'Google sign-in window was closed. Please try again.';
   }
   if (code === 'auth/popup-blocked') {
@@ -54,8 +77,8 @@ function getFriendlyAuthError(err: unknown, lang: LanguageCode): string {
   if (code === 'auth/unauthorized-domain') {
     const host = typeof window !== 'undefined' ? window.location.hostname : '';
     return lang === 'bn'
-      ? `এই ডোমেইনটি (${host}) Firebase Authorized Domains-এ যুক্ত নেই। Firebase Console → Authentication → Settings → Authorized domains-এ যুক্ত করুন।`
-      : `This domain (${host}) is not listed in Firebase Authorized Domains. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+      ? `এই ডোমেইনটি (${host}) অনুমোদিত তালিকায় নেই। Firebase Console → Authentication → Settings → Authorized domains-এ যুক্ত করুন।`
+      : `This domain (${host}) is not authorized yet. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
   }
   if (code === 'auth/network-request-failed') {
     return lang === 'bn'
@@ -63,15 +86,16 @@ function getFriendlyAuthError(err: unknown, lang: LanguageCode): string {
       : 'Network error while signing in. Please check your connection and try again.';
   }
   return lang === 'bn'
-    ? 'লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+    ? 'সাইন ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
     : 'Unable to complete sign-in. Please try again.';
 }
 
 async function syncAdminRecord(user: User, fallbackOwnerName: string): Promise<void> {
+  if (!user.email) return;
   const docPath = `admins/${user.uid}`;
   const docRef = doc(db, 'admins', user.uid);
-  const rawName = (user.displayName || fallbackOwnerName || 'Store Owner').trim();
-  const safeDisplayName = rawName.slice(0, 120) || 'Store Owner';
+  const rawName = (user.displayName || fallbackOwnerName || 'Administrator').trim();
+  const safeDisplayName = rawName.slice(0, 120) || 'Administrator';
 
   let exists = false;
   try {
@@ -96,7 +120,7 @@ async function syncAdminRecord(user: User, fallbackOwnerName: string): Promise<v
   try {
     await setDoc(docRef, {
       uid: user.uid,
-      email: user.email || ADMIN_EMAIL,
+      email: user.email,
       displayName: safeDisplayName,
       role: 'owner',
       createdAt: serverTimestamp(),
@@ -138,7 +162,7 @@ export function AdminAuthGate({
   const isAuthorizedAdmin =
     Boolean(user) &&
     user?.emailVerified === true &&
-    user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    isAuthorizedAdminEmail(user?.email);
 
   useEffect(() => {
     if (!authReady || !isAuthorizedAdmin || !user) return;
@@ -198,13 +222,11 @@ export function AdminAuthGate({
 
   if (!authReady) {
     return (
-      <section className="max-w-[540px] mx-auto px-4 sm:px-8 py-20">
-        <div className="bg-[#18181B] border border-[#F4F3EE]/12 p-10 text-center space-y-4">
+      <section className="sc-luxury-surface min-h-[72vh] flex items-center justify-center px-4 py-16">
+        <div className="w-full max-w-[440px] bg-[#141418]/90 backdrop-blur-xl border border-[#F4F3EE]/12 p-10 text-center space-y-4">
           <Loader2 className="w-7 h-7 text-[#6BB0A1] animate-spin mx-auto" />
           <p className="text-sm text-[#B3B4AE]">
-            {lang === 'bn'
-              ? 'অ্যাডমিন সেশন যাচাই করা হচ্ছে…'
-              : 'Verifying admin session…'}
+            {lang === 'bn' ? 'যাচাই করা হচ্ছে…' : 'Verifying session…'}
           </p>
         </div>
       </section>
@@ -213,72 +235,63 @@ export function AdminAuthGate({
 
   if (!user) {
     return (
-      <section className="max-w-[560px] mx-auto px-4 sm:px-8 py-16">
-        <div className="bg-[#18181B] border border-[#F4F3EE]/14 p-8 sm:p-10 space-y-6 text-[#F4F3EE]">
-          <div className="flex flex-col items-center text-center space-y-3 border-b border-[#F4F3EE]/12 pb-6">
-            <BrandLogo
-              mode={logoMode}
-              customLogoUrl={customLogoUrl}
-              siteName={siteName}
-              variant="drawer"
-            />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6BB0A1]">
-              {ownerName} · {siteName}
-            </p>
-            <h1 className="font-serif text-3xl text-[#F4F3EE]">
-              {lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}
-            </h1>
-            <p className="text-sm text-[#B3B4AE] leading-relaxed">
-              {lang === 'bn'
-                ? 'নিরাপত্তার জন্য শুধুমাত্র অনুমোদিত ভেরিফায়েড Google অ্যাকাউন্ট দিয়েই ওনার কন্ট্রোল সেন্টারে প্রবেশ করা যাবে।'
-                : 'For security, only the authorized verified Google account may access the Owner Control Center.'}
-            </p>
-          </div>
-
-          <div className="bg-[#111111] border border-[#6BB0A1]/30 px-4 py-3 flex items-center gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#6BB0A1] shrink-0" />
-            <div className="text-xs min-w-0">
-              <p className="text-[#B3B4AE]">
-                {lang === 'bn' ? 'অনুমোদিত অ্যাডমিন ইমেইল:' : 'Authorized Admin Email:'}
-              </p>
-              <p className="text-[#F4F3EE] font-semibold truncate">{ADMIN_EMAIL}</p>
-            </div>
-          </div>
-
-          {authError && (
-            <div className="bg-[#C1155B]/12 border border-[#C1155B]/45 px-4 py-3 flex items-start gap-2.5 text-xs text-[#F4F3EE]">
-              <AlertTriangle className="w-4 h-4 text-[#C1155B] shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{authError}</span>
-            </div>
-          )}
-
-          <div className="space-y-3">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleGoogleSignIn()}
-              className="w-full h-12 bg-[#C1155B] hover:bg-[#a3114c] disabled:opacity-60 text-[#F4F3EE] text-sm font-semibold tracking-wide transition-colors flex items-center justify-center gap-2.5"
-            >
-              {busy ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="w-4 h-4" />
-              )}
-              <span>
+      <section className="sc-luxury-surface min-h-[78vh] flex items-center justify-center px-4 sm:px-6 py-16">
+        <div className="w-full max-w-[460px] p-2.5 border border-[#F4F3EE]/10 bg-[#141418]/50 backdrop-blur-sm">
+          <div className="bg-[#121216] border border-[#F4F3EE]/12 p-8 sm:p-10 space-y-7 text-[#F4F3EE]">
+            <div className="flex flex-col items-center text-center space-y-4">
+              <BrandLogo
+                mode={logoMode}
+                customLogoUrl={customLogoUrl}
+                siteName={siteName}
+                variant="drawer"
+              />
+              <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.16em] text-[#6BB0A1]">
+                <Lock className="w-3.5 h-3.5" />
+                <span>{lang === 'bn' ? 'সুরক্ষিত প্রবেশ' : 'Restricted Access'}</span>
+              </div>
+              <h1 className="font-serif text-3xl sm:text-4xl text-[#F4F3EE] leading-tight">
+                {lang === 'bn' ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal'}
+              </h1>
+              <p className="text-sm text-[#B3B4AE] leading-relaxed max-w-xs">
                 {lang === 'bn'
-                  ? 'Google দিয়ে লগইন করুন'
-                  : 'Sign in with Google'}
-              </span>
-            </button>
+                  ? 'কন্ট্রোল সেন্টারে প্রবেশ করতে আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।'
+                  : 'Sign in with an authorized Google account to access the control center.'}
+              </p>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="w-full h-10 bg-transparent border border-[#F4F3EE]/18 hover:border-[#6BB0A1] text-[#B3B4AE] hover:text-[#F4F3EE] text-xs font-medium transition-colors flex items-center justify-center gap-2"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
-            </button>
+            {authError && (
+              <div className="bg-[#C1155B]/12 border border-[#C1155B]/45 px-4 py-3 flex items-start gap-2.5 text-xs text-[#F4F3EE]">
+                <AlertTriangle className="w-4 h-4 text-[#C1155B] shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{authError}</span>
+              </div>
+            )}
+
+            <div className="space-y-3 pt-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleGoogleSignIn()}
+                className="w-full h-12 bg-[#F4F3EE] hover:bg-white disabled:opacity-60 text-[#111111] text-sm font-semibold tracking-[0.01em] transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-3 shadow-sm"
+              >
+                {busy ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#111111]" />
+                ) : (
+                  <GoogleMark />
+                )}
+                <span>
+                  {lang === 'bn' ? 'Continue with Google' : 'Continue with Google'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('/')}
+                className="w-full h-11 bg-transparent border border-[#F4F3EE]/16 hover:border-[#6BB0A1] text-[#B3B4AE] hover:text-[#F4F3EE] text-xs font-medium tracking-[0.04em] transition-colors flex items-center justify-center gap-2"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{lang === 'bn' ? 'স্টোরে ফিরে যান' : 'Back to Store'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -287,96 +300,65 @@ export function AdminAuthGate({
 
   if (!isAuthorizedAdmin) {
     return (
-      <section className="max-w-[560px] mx-auto px-4 sm:px-8 py-16">
-        <div className="bg-[#18181B] border border-[#C1155B]/45 p-8 sm:p-10 space-y-6 text-[#F4F3EE]">
-          <div className="flex flex-col items-center text-center space-y-3 border-b border-[#F4F3EE]/12 pb-6">
-            <div className="w-12 h-12 bg-[#C1155B]/15 border border-[#C1155B]/50 flex items-center justify-center">
-              <ShieldX className="w-6 h-6 text-[#C1155B]" />
-            </div>
-            <h1 className="font-serif text-3xl text-[#F4F3EE]">
-              {lang === 'bn' ? 'প্রবেশাধিকার নেই' : 'Access Denied'}
-            </h1>
-            <p className="text-sm text-[#B3B4AE] leading-relaxed">
-              {lang === 'bn'
-                ? 'এই অ্যাকাউন্টটি অ্যাডমিন প্যানেলের জন্য অনুমোদিত নয় অথবা ইমেইল ভেরিফায়েড নয়।'
-                : 'This account is not authorized for the Admin Panel or its email address is not verified.'}
-            </p>
-          </div>
-
-          <div className="bg-[#111111] border border-[#F4F3EE]/12 p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#B3B4AE]">
-                {lang === 'bn' ? 'বর্তমান অ্যাকাউন্ট:' : 'Signed in as:'}
-              </span>
-              <span className="text-[#F4F3EE] font-medium truncate">
-                {user.email || (lang === 'bn' ? 'অজানা' : 'Unknown')}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#B3B4AE]">
-                {lang === 'bn' ? 'ইমেইল ভেরিফায়েড:' : 'Email verified:'}
-              </span>
-              <span className={user.emailVerified ? 'text-[#6BB0A1]' : 'text-[#C1155B]'}>
-                {user.emailVerified
-                  ? lang === 'bn'
-                    ? 'হ্যাঁ'
-                    : 'Yes'
-                  : lang === 'bn'
-                    ? 'না'
-                    : 'No'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F4F3EE]/10">
-              <span className="text-[#B3B4AE]">
-                {lang === 'bn' ? 'অনুমোদিত অ্যাকাউন্ট:' : 'Required account:'}
-              </span>
-              <span className="text-[#6BB0A1] font-semibold truncate">{ADMIN_EMAIL}</span>
-            </div>
-          </div>
-
-          {authError && (
-            <div className="bg-[#C1155B]/12 border border-[#C1155B]/45 px-4 py-3 flex items-start gap-2.5 text-xs text-[#F4F3EE]">
-              <AlertTriangle className="w-4 h-4 text-[#C1155B] shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{authError}</span>
-            </div>
-          )}
-
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleSwitchAccount()}
-              className="w-full h-11 bg-[#C1155B] hover:bg-[#a3114c] disabled:opacity-60 text-[#F4F3EE] text-xs font-semibold transition-colors flex items-center justify-center gap-2"
-            >
-              {busy ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="w-4 h-4" />
-              )}
-              <span>
+      <section className="sc-luxury-surface min-h-[78vh] flex items-center justify-center px-4 sm:px-6 py-16">
+        <div className="w-full max-w-[460px] p-2.5 border border-[#C1155B]/30 bg-[#141418]/50 backdrop-blur-sm">
+          <div className="bg-[#121216] border border-[#C1155B]/45 p-8 sm:p-10 space-y-6 text-[#F4F3EE]">
+            <div className="flex flex-col items-center text-center space-y-3 border-b border-[#F4F3EE]/10 pb-6">
+              <div className="w-12 h-12 bg-[#C1155B]/15 border border-[#C1155B]/50 flex items-center justify-center">
+                <ShieldX className="w-6 h-6 text-[#C1155B]" />
+              </div>
+              <h1 className="font-serif text-3xl text-[#F4F3EE]">
+                {lang === 'bn' ? 'প্রবেশাধিকার নেই' : 'Access Denied'}
+              </h1>
+              <p className="text-sm text-[#B3B4AE] leading-relaxed">
                 {lang === 'bn'
-                  ? 'অন্য Google অ্যাকাউন্ট দিয়ে লগইন করুন'
-                  : 'Switch Google Account'}
-              </span>
-            </button>
-            <div className="grid grid-cols-2 gap-2.5">
+                  ? 'এই Google অ্যাকাউন্টটি অ্যাডমিন পোর্টালের জন্য অনুমোদিত নয়। অনুগ্রহ করে সঠিক অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন।'
+                  : 'This Google account is not authorized to access this portal. Please try another account.'}
+              </p>
+            </div>
+
+            {authError && (
+              <div className="bg-[#C1155B]/12 border border-[#C1155B]/45 px-4 py-3 flex items-start gap-2.5 text-xs text-[#F4F3EE]">
+                <AlertTriangle className="w-4 h-4 text-[#C1155B] shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{authError}</span>
+              </div>
+            )}
+
+            <div className="space-y-3">
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void handleSignOut()}
-                className="h-10 bg-[#111111] border border-[#F4F3EE]/18 hover:border-[#C1155B] text-[#B3B4AE] hover:text-[#F4F3EE] text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+                onClick={() => void handleSwitchAccount()}
+                className="w-full h-12 bg-[#F4F3EE] hover:bg-white disabled:opacity-60 text-[#111111] text-sm font-semibold transition-colors flex items-center justify-center gap-3"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>{lang === 'bn' ? 'লগআউট' : 'Sign Out'}</span>
+                {busy ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#111111]" />
+                ) : (
+                  <GoogleMark />
+                )}
+                <span>
+                  {lang === 'bn' ? 'অন্য Google অ্যাকাউন্ট দিয়ে চেষ্টা করুন' : 'Try another Google account'}
+                </span>
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/')}
-                className="h-10 bg-transparent border border-[#F4F3EE]/18 hover:border-[#6BB0A1] text-[#B3B4AE] hover:text-[#F4F3EE] text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{lang === 'bn' ? 'হোমে ফিরুন' : 'Back to Store'}</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleSignOut()}
+                  className="h-10 bg-[#18181D] border border-[#F4F3EE]/16 hover:border-[#C1155B] text-[#B3B4AE] hover:text-[#F4F3EE] text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/')}
+                  className="h-10 bg-transparent border border-[#F4F3EE]/16 hover:border-[#6BB0A1] text-[#B3B4AE] hover:text-[#F4F3EE] text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'হোমে ফিরুন' : 'Back to Store'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -387,15 +369,15 @@ export function AdminAuthGate({
   return (
     <>
       {syncWarning && (
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6">
-          <div className="bg-[#18181B] border border-[#6BB0A1]/40 px-4 py-2.5 flex items-center gap-2 text-xs text-[#B3B4AE]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 pt-6">
+          <div className="bg-[#141418] border border-[#6BB0A1]/40 px-4 py-2.5 flex items-center gap-2 text-xs text-[#B3B4AE]">
             <AlertTriangle className="w-4 h-4 text-[#6BB0A1] shrink-0" />
             <span>{syncWarning}</span>
           </div>
         </div>
       )}
       {children({
-        adminEmail: user.email || ADMIN_EMAIL,
+        adminEmail: user.email || '',
         onSignOut: handleSignOut,
       })}
     </>

@@ -36,7 +36,8 @@ service cloud.firestore {
     function isAuthorizedAdminEmail() {
       return isVerified() &&
         request.auth.token.email is string &&
-        request.auth.token.email == 'humaunrahi07@gmail.com';
+        (request.auth.token.email == 'humaunrahi07@gmail.com' ||
+          request.auth.token.email == 'seo.expert.samiaa@gmail.com');
     }
 
     function isValidAdminProfile(data) {
@@ -49,7 +50,8 @@ service cloud.firestore {
         data.email.size() >= 3 &&
         data.email.size() <= 254 &&
         data.email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$') &&
-        data.email == 'humaunrahi07@gmail.com' &&
+        (data.email == 'humaunrahi07@gmail.com' ||
+          data.email == 'seo.expert.samiaa@gmail.com') &&
         data.email == request.auth.token.email &&
         data.displayName is string &&
         data.displayName.size() >= 1 &&
@@ -61,9 +63,9 @@ service cloud.firestore {
     }
 
     // --- Admin Profile Collection ---
-    // Single-document record for the verified SAMIA'S CLOSET store owner.
+    // Single-document records for verified SAMIA'S CLOSET administrators.
     match /admins/{adminId} {
-      // PII-protected single-doc read: only the verified authorized owner matching this UID.
+      // PII-protected single-doc read: only the verified authorized admin matching this UID.
       allow get: if isSignedIn() &&
         isValidId(adminId) &&
         isAuthorizedAdminEmail() &&

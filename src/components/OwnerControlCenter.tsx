@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   BarChart3,
   Bell,
   Calendar,
@@ -8,18 +9,28 @@ import {
   Check,
   Code2,
   Edit3,
+  ExternalLink,
+  Gift,
   Image as ImageIcon,
+  LayoutDashboard,
   LogOut,
   MapPin,
+  MessageSquare,
   MousePointerClick,
+  Package,
   PackagePlus,
   Palette,
   RotateCcw,
+  Settings,
+  Share2,
   ShieldCheck,
+  ShoppingBag,
+  Tag,
   Trash2,
   TrendingUp,
   Upload,
   User as UserIcon,
+  Users,
 } from 'lucide-react';
 import themeManifest from '../data/themeManifest.json';
 import { CatalogItem } from '../data/storeCatalog';
@@ -62,7 +73,7 @@ const ADMIN_NAV: { id: AdminSection; labelBn: string; labelEn: string }[] = [
   { id: 'orders', labelBn: 'অর্ডার ম্যানেজমেন্ট', labelEn: 'Orders (Admin)' },
   { id: 'products', labelBn: 'প্রোডাক্ট ও ফটো আপলোড', labelEn: 'Products & Photos' },
   { id: 'media-gallery', labelBn: 'গ্যালারি, প্রোফাইল ও থিম', labelEn: 'Gallery, Profile & Theme' },
-  { id: 'settings', labelBn: 'ওয়েবসাইট ও লোগো সেটিংস', labelEn: 'Website & Logo (Edit All)' },
+  { id: 'settings', labelBn: 'ওয়েবসাইটের সব কিছু এডিট', labelEn: 'Edit Everything & SEO' },
   { id: 'customers', labelBn: 'কাস্টমার তালিকা', labelEn: 'Customers' },
   { id: 'coupons', labelBn: 'ভাউচার ও কুপন', labelEn: 'Coupons (WC)' },
   { id: 'customer-care', labelBn: 'কাস্টমার মেসেজ', labelEn: 'Customer Care' },
@@ -71,6 +82,40 @@ const ADMIN_NAV: { id: AdminSection; labelBn: string; labelEn: string }[] = [
   { id: 'notifications', labelBn: 'নোটিফিকেশন ও ক্যাম্পেইন', labelEn: 'Campaign Studio' },
   { id: 'developer-center', labelBn: 'ডেভেলপার ও জিপ স্ট্যাটাস', labelEn: 'Developer Center' },
 ];
+
+function renderNavIcon(id: AdminSection) {
+  const cls = 'w-4 h-4 shrink-0 opacity-80';
+  switch (id) {
+    case 'overview':
+      return <LayoutDashboard className={cls} />;
+    case 'click-analytics':
+      return <MousePointerClick className={cls} />;
+    case 'orders':
+      return <ShoppingBag className={cls} />;
+    case 'products':
+    case 'inventory':
+      return <Package className={cls} />;
+    case 'media-gallery':
+      return <ImageIcon className={cls} />;
+    case 'settings':
+      return <Settings className={cls} />;
+    case 'customers':
+      return <Users className={cls} />;
+    case 'coupons':
+      return <Tag className={cls} />;
+    case 'customer-care':
+      return <MessageSquare className={cls} />;
+    case 'birthday-club':
+      return <Gift className={cls} />;
+    case 'loyalty':
+      return <Award className={cls} />;
+    case 'notifications':
+    case 'campaigns':
+      return <Bell className={cls} />;
+    case 'developer-center':
+      return <Code2 className={cls} />;
+  }
+}
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   'Pending Review',
@@ -520,19 +565,30 @@ export function OwnerControlCenter({
   }
 
   return (
-    <section className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10">
-      <div className="border border-[#F4F3EE]/12 grid grid-cols-1 lg:grid-cols-12 min-h-[680px]">
-        {/* Noir Admin Sidebar */}
-        <aside className="lg:col-span-3 bg-[#111111] text-[#F4F3EE] p-5 flex flex-col border-b lg:border-b-0 lg:border-r border-[#F4F3EE]/12">
-          <div className="pb-5 mb-4 border-b border-[#F4F3EE]/12 space-y-3">
-            <BrandLogo
-              mode={storeSettings.logoMode}
-              customLogoUrl={storeSettings.customLogoUrl}
-              siteName={storeSettings.siteName}
-              variant="drawer"
-            />
+    <section className="max-w-[1380px] mx-auto px-4 sm:px-8 py-8 sm:py-10">
+      <div className="border border-[#F4F3EE]/12 bg-[#0E0E12] grid grid-cols-1 lg:grid-cols-12 min-h-[720px] shadow-2xl">
+        {/* Luxury Obsidian Admin Sidebar */}
+        <aside className="lg:col-span-3 bg-[#111115] text-[#F4F3EE] p-5 flex flex-col border-b lg:border-b-0 lg:border-r border-[#F4F3EE]/10">
+          <div className="pb-5 mb-5 border-b border-[#F4F3EE]/10 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <BrandLogo
+                mode={storeSettings.logoMode}
+                customLogoUrl={storeSettings.customLogoUrl}
+                siteName={storeSettings.siteName}
+                variant="drawer"
+              />
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                title={lang === 'bn' ? 'লাইভ ওয়েবসাইট দেখুন' : 'View Live Store'}
+                className="w-8 h-8 border border-[#F4F3EE]/14 bg-[#17171C] hover:border-[#6BB0A1] text-[#B3B4AE] hover:text-[#6BB0A1] flex items-center justify-center transition-colors shrink-0"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
             <div className="flex items-center gap-3 pt-1">
-              <div className="relative w-11 h-11 bg-[#18181B] border border-[#F4F3EE]/20 overflow-hidden shrink-0 flex items-center justify-center">
+              <div className="relative w-11 h-11 bg-[#17171C] border border-[#F4F3EE]/18 overflow-hidden shrink-0 flex items-center justify-center">
                 {storeSettings.ownerAvatarUrl ? (
                   <img
                     src={storeSettings.ownerAvatarUrl}
@@ -544,10 +600,10 @@ export function OwnerControlCenter({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold text-[#6BB0A1] truncate">
+                <p className="text-xs font-semibold text-[#F4F3EE] truncate">
                   {storeSettings.ownerName}
                 </p>
-                <label className="inline-flex items-center gap-1 text-[10px] text-[#B3B4AE] hover:text-[#F4F3EE] cursor-pointer underline">
+                <label className="inline-flex items-center gap-1 text-[11px] text-[#6BB0A1] hover:text-[#F4F3EE] cursor-pointer transition-colors">
                   <Camera className="w-3 h-3 text-[#C1155B]" />
                   <span>
                     {lang === 'bn' ? 'প্রোফাইল ছবি আপলোড' : 'Upload Profile Pic'}
@@ -563,7 +619,7 @@ export function OwnerControlCenter({
             </div>
             <p className="text-[11px] text-[#B3B4AE] flex items-center gap-1.5">
               <MapPin className="w-3 h-3 text-[#C1155B] shrink-0" />
-              <span>{storeSettings.businessLocation}</span>
+              <span className="truncate">{storeSettings.businessLocation}</span>
             </p>
           </div>
           <nav
@@ -575,20 +631,23 @@ export function OwnerControlCenter({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 ${
+                className={`text-left px-3 py-2.5 text-xs transition-all duration-150 flex items-center justify-between gap-2 ${
                   section === item.id
                     ? 'bg-[#C1155B] text-[#F4F3EE] font-semibold'
-                    : 'text-[#B3B4AE] hover:bg-[#18181B] hover:text-[#6BB0A1]'
+                    : 'text-[#B3B4AE] hover:bg-[#19191F] hover:text-[#F4F3EE]'
                 }`}
               >
-                <span>{lang === 'bn' ? item.labelBn : item.labelEn}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  {renderNavIcon(item.id)}
+                  <span className="truncate">{lang === 'bn' ? item.labelBn : item.labelEn}</span>
+                </span>
                 {item.id === 'orders' && orders.length > 0 && (
-                  <span className="text-[10px] bg-[#111111]/60 px-1.5 py-0.5 tabular-nums">
+                  <span className="text-[10px] bg-[#0C0C0E]/60 px-1.5 py-0.5 tabular-nums shrink-0">
                     {orders.length}
                   </span>
                 )}
                 {item.id === 'click-analytics' && totalProductClicks > 0 && (
-                  <span className="text-[10px] bg-[#111111]/60 px-1.5 py-0.5 tabular-nums">
+                  <span className="text-[10px] bg-[#0C0C0E]/60 px-1.5 py-0.5 tabular-nums shrink-0">
                     {totalProductClicks}
                   </span>
                 )}
@@ -596,31 +655,64 @@ export function OwnerControlCenter({
             ))}
           </nav>
           {(adminEmail || onSignOut) && (
-            <div className="mt-6 pt-4 border-t border-[#F4F3EE]/12 space-y-2.5">
-              {adminEmail && (
-                <div className="flex items-center gap-2 text-[11px] text-[#B3B4AE] min-w-0">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#6BB0A1] shrink-0" />
-                  <span className="truncate" title={adminEmail}>
-                    {adminEmail}
-                  </span>
-                </div>
-              )}
-              {onSignOut && (
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/16 hover:border-[#C1155B] text-[#F4F3EE] hover:text-[#C1155B] text-xs font-medium transition-colors flex items-center justify-center gap-2"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{lang === 'bn' ? 'অ্যাডমিন লগআউট' : 'Sign Out'}</span>
-                </button>
-              )}
+            <div className="mt-auto pt-6">
+              <div className="pt-4 border-t border-[#F4F3EE]/10 space-y-2.5">
+                {adminEmail && (
+                  <div className="flex items-center gap-2 text-[11px] text-[#B3B4AE] min-w-0">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#6BB0A1] shrink-0" />
+                    <span className="truncate" title={adminEmail}>
+                      {adminEmail}
+                    </span>
+                  </div>
+                )}
+                {onSignOut && (
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="w-full px-3 py-2.5 bg-[#17171C] border border-[#F4F3EE]/14 hover:border-[#C1155B] text-[#F4F3EE] hover:text-[#C1155B] text-xs font-medium transition-colors flex items-center justify-center gap-2"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>{lang === 'bn' ? 'অ্যাডমিন লগআউট' : 'Sign Out'}</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </aside>
 
-        {/* Elevated Charcoal Main Workspace */}
-        <div className="lg:col-span-9 bg-[#18181B] text-[#F4F3EE] p-6 sm:p-8 space-y-8">
+        {/* Elevated Luxury Charcoal Main Workspace */}
+        <div className="lg:col-span-9 bg-[#141418] text-[#F4F3EE] p-6 sm:p-8 lg:p-10 space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F4F3EE]/10">
+            <div className="text-xs text-[#B3B4AE]">
+              <span className="text-[#6BB0A1] font-medium">{storeSettings.siteName}</span>
+              <span className="mx-2 text-[#F4F3EE]/25">/</span>
+              <span className="text-[#F4F3EE]">
+                {(() => {
+                  const found = ADMIN_NAV.find((n) => n.id === section);
+                  return found ? (lang === 'bn' ? found.labelBn : found.labelEn) : section;
+                })()}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSection('settings')}
+                className="px-3 py-1.5 bg-[#1C1C22] border border-[#F4F3EE]/12 hover:border-[#6BB0A1] text-[11px] font-medium text-[#F4F3EE] transition-colors inline-flex items-center gap-1.5"
+              >
+                <Settings className="w-3.5 h-3.5 text-[#6BB0A1]" />
+                <span>{lang === 'bn' ? 'সব এডিট করুন' : 'Edit Site'}</span>
+              </button>
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 bg-[#1C1C22] border border-[#F4F3EE]/12 hover:border-[#C1155B] text-[11px] font-medium text-[#F4F3EE] transition-colors inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-[#C1155B]" />
+                <span>{lang === 'bn' ? 'লাইভ সাইট' : 'Live Site'}</span>
+              </a>
+            </div>
+          </div>
           {/* OVERVIEW SECTION */}
           {section === 'overview' && (
             <>
@@ -2540,18 +2632,35 @@ export function OwnerControlCenter({
                   </label>
                   <label className="space-y-1">
                     <span className="font-semibold">
-                      {lang === 'bn' ? 'কপিরাইট লেখা' : 'Copyright Text'}
+                      {lang === 'bn' ? 'ডেলিভারি নোট (ফুটার)' : 'Footer Delivery Note'}
                     </span>
                     <input
                       type="text"
-                      value={storeSettings.copyrightText}
+                      value={storeSettings.footerDeliveryNote}
                       onChange={(e) =>
-                        onUpdateStoreSettings({ ...storeSettings, copyrightText: e.target.value })
+                        onUpdateStoreSettings({
+                          ...storeSettings,
+                          footerDeliveryNote: e.target.value,
+                        })
                       }
                       className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 text-[#F4F3EE]"
                     />
                   </label>
                 </div>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold">
+                    {lang === 'bn' ? 'কপিরাইট লেখা' : 'Copyright Text'}
+                  </span>
+                  <input
+                    type="text"
+                    value={storeSettings.copyrightText}
+                    onChange={(e) =>
+                      onUpdateStoreSettings({ ...storeSettings, copyrightText: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 text-[#F4F3EE]"
+                  />
+                </label>
 
                 <label className="flex items-center gap-2 text-[#F4F3EE] pt-2">
                   <input
@@ -2572,6 +2681,25 @@ export function OwnerControlCenter({
                   </span>
                 </label>
 
+                {storeSettings.maintenanceMode && (
+                  <label className="block space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'মেইনটেন্যান্স বার্তা' : 'Maintenance Message'}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={storeSettings.maintenanceMessage}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({
+                          ...storeSettings,
+                          maintenanceMessage: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181B] border border-[#F4F3EE]/15 text-[#F4F3EE]"
+                    />
+                  </label>
+                )}
+
                 <button
                   type="button"
                   onClick={() =>
@@ -2581,11 +2709,194 @@ export function OwnerControlCenter({
                         : 'All website settings saved and active immediately.'
                     )
                   }
-                  className="bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-5 py-2.5 font-semibold uppercase tracking-[0.08em]"
+                  className="bg-[#C1155B] hover:bg-[#D61F69] text-[#F4F3EE] px-6 py-2.5 font-semibold tracking-[0.04em] transition-colors"
                 >
                   {lang === 'bn' ? 'সব পরিবর্তন সেভ করুন' : 'Save All Website Settings'}
                 </button>
                 {settingsSavedNotice && <p className="text-[#6BB0A1]">{settingsSavedNotice}</p>}
+              </div>
+
+              {/* 5. Social Media Links (Editable Live) */}
+              <div className="bg-[#111115] border border-[#F4F3EE]/10 p-6 space-y-4 text-xs">
+                <h3 className="font-semibold tracking-[0.08em] text-[#6BB0A1] flex items-center gap-2">
+                  <Share2 className="w-4 h-4 text-[#C1155B]" />
+                  <span>
+                    {lang === 'bn'
+                      ? 'সোশ্যাল মিডিয়া লিংক (Facebook, Instagram, TikTok)'
+                      : 'Social Media Links (Facebook, Instagram, TikTok)'}
+                  </span>
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-semibold">Facebook Page URL</span>
+                    <input
+                      type="url"
+                      value={storeSettings.facebookUrl}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, facebookUrl: e.target.value })
+                      }
+                      placeholder="https://www.facebook.com/..."
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">Instagram URL</span>
+                    <input
+                      type="url"
+                      value={storeSettings.instagramUrl}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, instagramUrl: e.target.value })
+                      }
+                      placeholder="https://www.instagram.com/..."
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">TikTok URL</span>
+                    <input
+                      type="url"
+                      value={storeSettings.tiktokUrl}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, tiktokUrl: e.target.value })
+                      }
+                      placeholder="https://www.tiktok.com/..."
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                </div>
+                <label className="flex items-center gap-2 text-[#F4F3EE]">
+                  <input
+                    type="checkbox"
+                    checked={storeSettings.showSocialShowcase}
+                    onChange={(e) =>
+                      onUpdateStoreSettings({
+                        ...storeSettings,
+                        showSocialShowcase: e.target.checked,
+                      })
+                    }
+                    className="accent-[#6BB0A1]"
+                  />
+                  <span>
+                    {lang === 'bn'
+                      ? 'হোম পেজে সোশ্যাল মিডিয়া হাইলাইট সেকশন দেখান'
+                      : 'Show highlighted social media section on Home page'}
+                  </span>
+                </label>
+              </div>
+
+              {/* 6. About Page & Newsletter Full Copy */}
+              <div className="bg-[#111115] border border-[#F4F3EE]/10 p-6 space-y-4 text-xs">
+                <h3 className="font-semibold tracking-[0.08em] text-[#6BB0A1]">
+                  {lang === 'bn'
+                    ? 'About পেজ ও নিউজলেটার টেক্সট (এডিট করুন)'
+                    : 'About Page & Newsletter Copy'}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'স্টোরি কিকার (উপরের ছোট লেখা)' : 'Story Kicker'}
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSettings.storyKicker}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, storyKicker: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'About পেজ শিরোনাম' : 'About Page Headline'}
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSettings.aboutHeadline}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, aboutHeadline: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'About অনুচ্ছেদ ১' : 'About Paragraph 1'}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={storeSettings.aboutBody1}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, aboutBody1: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'About অনুচ্ছেদ ২' : 'About Paragraph 2'}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={storeSettings.aboutBody2}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({ ...storeSettings, aboutBody2: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#F4F3EE]/10">
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'নিউজলেটার কিকার' : 'Newsletter Kicker'}
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSettings.newsletterKicker}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({
+                          ...storeSettings,
+                          newsletterKicker: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'নিউজলেটার শিরোনাম' : 'Newsletter Headline'}
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSettings.newsletterHeadline}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({
+                          ...storeSettings,
+                          newsletterHeadline: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'নিউজলেটার সাব-টেক্সট' : 'Newsletter Subcopy'}
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSettings.newsletterSubcopy}
+                      onChange={(e) =>
+                        onUpdateStoreSettings({
+                          ...storeSettings,
+                          newsletterSubcopy: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#18181D] border border-[#F4F3EE]/14 text-[#F4F3EE]"
+                    />
+                  </label>
+                </div>
               </div>
             </div>
           )}

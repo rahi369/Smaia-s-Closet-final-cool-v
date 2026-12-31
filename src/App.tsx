@@ -168,7 +168,7 @@ function parseRoute(pathname: string): RouteMatch {
   if (p === '/wishlist') return { view: 'wishlist' };
   if (p === '/cart') return { view: 'cart' };
   if (p === '/checkout') return { view: 'checkout' };
-  if (p === '/owner-portal') return { view: 'owner' };
+  if (p === '/admin-portal') return { view: 'owner' };
   if (p === '/deliverables') return { view: 'deliverables' };
   if (p.startsWith('/product/')) {
     return { view: 'product', slug: p.replace('/product/', '') };
@@ -1029,13 +1029,6 @@ export default function App() {
             <p className="text-sm text-[#B3B4AE] leading-relaxed">
               {storeSettings.maintenanceMessage}
             </p>
-            <button
-              type="button"
-              onClick={() => navigate('/owner-portal')}
-              className="border border-[#F4F3EE]/25 hover:border-[#C1155B] px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
-            >
-              {t.nav.ownerPortal}
-            </button>
           </section>
         ) : (
           <>
@@ -1502,7 +1495,17 @@ export default function App() {
                 </section>
 
                 {/* 6. Highlighted Official Social Media Channels */}
-                <SocialShowcase lang={lang} siteName={storeSettings.siteName} />
+                {storeSettings.showSocialShowcase && (
+                  <SocialShowcase
+                    lang={lang}
+                    siteName={storeSettings.siteName}
+                    socialUrls={{
+                      facebookUrl: storeSettings.facebookUrl,
+                      instagramUrl: storeSettings.instagramUrl,
+                      tiktokUrl: storeSettings.tiktokUrl,
+                    }}
+                  />
+                )}
               </>
             )}
 
@@ -1864,7 +1867,14 @@ export default function App() {
                       <p className="text-[11px] font-semibold tracking-[0.12em] text-[#6BB0A1]">
                         {lang === 'bn' ? 'অফিশিয়াল সোশ্যাল মিডিয়া' : 'Official Social Media'}
                       </p>
-                      <SocialIconRow lang={lang} />
+                      <SocialIconRow
+                        lang={lang}
+                        socialUrls={{
+                          facebookUrl: storeSettings.facebookUrl,
+                          instagramUrl: storeSettings.instagramUrl,
+                          tiktokUrl: storeSettings.tiktokUrl,
+                        }}
+                      />
                     </div>
                   </div>
 
@@ -2894,7 +2904,15 @@ export default function App() {
                 <p className="text-[11px] font-semibold tracking-[0.12em] text-[#6BB0A1]">
                   {lang === 'bn' ? 'আমাদের ফলো করুন' : 'Follow Us'}
                 </p>
-                <SocialIconRow lang={lang} compact />
+                <SocialIconRow
+                  lang={lang}
+                  compact
+                  socialUrls={{
+                    facebookUrl: storeSettings.facebookUrl,
+                    instagramUrl: storeSettings.instagramUrl,
+                    tiktokUrl: storeSettings.tiktokUrl,
+                  }}
+                />
               </div>
             </div>
 
@@ -3008,15 +3026,6 @@ export default function App() {
                   <span>{displayLocation}</span>
                 </p>
               </div>
-              <div className="pt-2">
-                <a
-                  href="/owner-portal"
-                  onClick={(e) => handleLinkClick(e, '/owner-portal')}
-                  className="inline-flex items-center gap-1.5 text-xs text-[#C1155B] font-medium hover:text-[#F4F3EE] border-b border-[#C1155B]/50 pb-0.5 transition-colors"
-                >
-                  <span>{lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}</span>
-                </a>
-              </div>
             </div>
           </div>
 
@@ -3120,7 +3129,15 @@ export default function App() {
               <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6BB0A1]">
                 {lang === 'bn' ? 'সোশ্যাল মিডিয়া' : 'Social Media'}
               </p>
-              <SocialIconRow lang={lang} compact />
+              <SocialIconRow
+                lang={lang}
+                compact
+                socialUrls={{
+                  facebookUrl: storeSettings.facebookUrl,
+                  instagramUrl: storeSettings.instagramUrl,
+                  tiktokUrl: storeSettings.tiktokUrl,
+                }}
+              />
             </div>
             <div className="space-y-1 text-xs pt-2 border-t border-[#F4F3EE]/10">
               <p className="text-[#F4F3EE] font-medium">
@@ -3128,14 +3145,7 @@ export default function App() {
               </p>
               <p className="text-[11px] text-[#B3B4AE] leading-snug">{displayLocation}</p>
             </div>
-            <div className="pt-2 border-t border-[#F4F3EE]/10 flex items-center justify-between gap-2">
-              <a
-                href="/owner-portal"
-                onClick={(e) => handleLinkClick(e, '/owner-portal')}
-                className="text-xs text-[#C1155B] font-semibold hover:text-[#F4F3EE] transition-colors"
-              >
-                {lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}
-              </a>
+            <div className="pt-2 border-t border-[#F4F3EE]/10 flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}

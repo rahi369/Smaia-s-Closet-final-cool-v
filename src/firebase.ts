@@ -3,7 +3,16 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-export const ADMIN_EMAIL = 'humaunrahi07@gmail.com';
+export const ADMIN_EMAILS = [
+  'humaunrahi07@gmail.com',
+  'seo.expert.samiaa@gmail.com',
+] as const;
+
+export function isAuthorizedAdminEmail(email: string | null | undefined): boolean {
+  if (typeof email !== 'string') return false;
+  const normalized = email.trim().toLowerCase();
+  return ADMIN_EMAILS.some((allowed) => allowed === normalized);
+}
 
 const app = initializeApp(firebaseConfig);
 
